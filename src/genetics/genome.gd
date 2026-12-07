@@ -59,11 +59,11 @@ static func from_dict(d: Dictionary) -> Genome:
 	var g := Genome.new()
 	for c in d.get("cells", []):
 		if c is Array and c.size() >= 3:
-			g.cells.append([int(c[0]), int(c[1]), String(c[2])])
+			g.cells.append([int(c[0]), int(c[1]), str(c[2])])
 	for m in d.get("mutations", []):
-		g.mutations.append(String(m))
+		g.mutations.append(str(m))
 	for a in d.get("loadout", []):
-		g.loadout.append(String(a))
+		g.loadout.append(str(a))
 	g.hue = clampf(float(d.get("hue", 0.5)), 0.0, 1.0)
 	g.seed = int(d.get("seed", 0))
 	return g
