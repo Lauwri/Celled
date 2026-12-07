@@ -31,7 +31,7 @@ static func pair(address_a: String = "127.0.0.1", address_b: String = "127.0.0.1
 
 func poll() -> void:
 	_tick += 1
-	if other != null and other.state == NetPeer.State.CLOSED and state == NetPeer.State.OPEN and _inbox.is_empty():
+	if other != null and other.state == NetPeer.State.CLOSED and state == NetPeer.State.OPEN:
 		state = NetPeer.State.CLOSED
 		close_code = other.close_code
 		close_reason = other.close_reason
