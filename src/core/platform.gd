@@ -207,8 +207,20 @@ static func toggle_fullscreen() -> void:
 
 # ---------------------------------------------------------------- storage / PWA
 
-static func storage_persistent() -> bool:
+## Can anything be saved at all? (False in some private-browsing modes.)
+static func storage_available() -> bool:
 	return OS.is_userfs_persistent()
+
+
+## Has the browser promised not to evict our data? Always true on native builds.
+static func storage_persistent() -> bool:
+	if not is_web():
+		return true
+	if not OS.is_userfs_persistent():
+		return false
+	# navigator.storage.persisted() is asynchronous: kick it off once and read the cached answer
+	var v: Variant = js("(function(){if(window.__originPersisted===undefined){window.__originPersisted=false;if(navigator.storage&&navigator.storage.persisted){navigator.storage.persisted().then(function(p){window.__originPersisted=!!p;});}}return window.__originPersisted===true;})()")
+	return bool(v)
 
 
 ## Asks the browser not to evict our data. Result is delivered asynchronously to cb(granted: bool).
@@ -223,7 +235,7 @@ static func request_persistent_storage(cb: Callable = Callable()) -> void:
 	_js_refs.append(on_res)
 	var win: JavaScriptObject = JavaScriptBridge.get_interface("window")
 	win.__origin_persist_cb = on_res
-	js("(navigator.storage && navigator.storage.persist) ? navigator.storage.persist().then(function(g){window.__origin_persist_cb(g);}) : window.__origin_persist_cb(false)")
+	js("(navigator.storage && navigator.storage.persist) ? navigator.storage.persist().then(function(g){window.__originPersisted=!!g;window.__origin_persist_cb(g);}) : window.__origin_persist_cb(false)")
 
 
 static func can_install() -> bool:

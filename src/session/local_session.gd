@@ -26,8 +26,31 @@ static func create(p_mode: String, seed_v: int, sim_opts: Dictionary, mode_opts:
 	return s
 
 
-## Restores a saved solo world.
+## A small living world with no player in it (menu backdrop).
+static func ambient(seed_v: int) -> LocalSession:
+	var s := LocalSession.new()
+	s.kind = "local"
+	s.mode_kind = "ambient"
+	s.sim = Sim.new()
+	s.sim.setup("sandbox", seed_v, {"size": 2000, "organisms": 22, "difficulty": "calm"})
+	s.mode = GameMode.create("solo", s.sim, {"sandbox": true})
+	s._prime()
+	s.recorder = null
+	return s
+
+
+## Store migration hook: upgrades a save written by an older version of the game.
+static func migrate_save(data: Dictionary, from_version: int) -> Variant:
+	if from_version < 1:
+		return null
+	# v1 -> v2: fields added since then all have safe defaults when missing
+	return data
+
+
+## Restores a saved solo world. Returns null when the data is not a usable save.
 static func from_save(d: Dictionary) -> LocalSession:
+	if not (d.get("sim") is Dictionary) or not (d.get("mode") is Dictionary) or not (d["sim"].get("orgs") is Array or d["sim"].get("orgs") is Dictionary):
+		return null
 	var s := LocalSession.new()
 	s.kind = "local"
 	s.mode_kind = String(d.get("mode_kind", "solo"))

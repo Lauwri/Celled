@@ -54,11 +54,36 @@ func capture_raw(sim: Sim, focus: Organism, mode_state: Dictionary, events: Arra
 	frames.append(Snapshot.encode(sim, viewer, _center, RADIUS, focus, mode_state, _ev, slot))
 	_ev = []
 	_n += 1
-	if frames.size() > MAX_FRAMES:
-		# drop whole keyframe groups from the front so the stream still starts on a keyframe
-		frames = frames.slice(KEY_EVERY)
-		while not highlights.is_empty() and float(highlights[0]["t"]) < frame_time(frames[0]):
-			highlights.pop_front()
+	_trim()
+
+
+## Client side of an online match: frames arrive already encoded by the server (which inserts a
+## keyframe every few seconds), so recording is just keeping them.
+func begin_remote(mode_kind: String, sim_mode: String, seed_v: int, size: float, p_slot: int) -> void:
+	slot = p_slot
+	header = {"format": FORMAT, "codec": Snapshot.VERSION, "mode": mode_kind, "sim_mode": sim_mode, "seed": seed_v, "size": size,
+		"difficulty": "normal", "started": int(Time.get_unix_time_from_system()), "t0": 0.0}
+
+
+func add_frame(bytes: PackedByteArray, events: Array, focus: Organism, sim: Sim) -> void:
+	if frames.is_empty() and not is_key(bytes):
+		return
+	for e in events:
+		_note(e, focus, sim)
+	frames.append(bytes)
+	_trim()
+
+
+func _trim() -> void:
+	if frames.size() <= MAX_FRAMES:
+		return
+	# drop from the front up to the next keyframe so the stream still starts on one
+	var cut: int = 1
+	while cut < frames.size() - 2 and not is_key(frames[cut]):
+		cut += 1
+	frames = frames.slice(cut)
+	while not highlights.is_empty() and float(highlights[0]["t"]) < frame_time(frames[0]):
+		highlights.pop_front()
 
 
 static func frame_time(frame: PackedByteArray) -> float:

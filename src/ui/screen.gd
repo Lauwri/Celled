@@ -4,6 +4,8 @@ extends Control
 ## title and back button, and a `body` VBox to fill. Subclasses override `build()`.
 
 var app: Node            # the App (untyped to avoid a cyclic dependency)
+var id: String = ""      # file name under src/ui/screens (set by App.open)
+var args: Dictionary = {}
 var heading: String = ""
 var show_back: bool = true
 var dim_background: bool = true

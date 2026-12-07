@@ -30,7 +30,19 @@ func _spawn_point(_rec: Dictionary) -> Vector2:
 
 
 func add_player(slot: int, pname: String, genome: Genome = null) -> Organism:
+	# continuing a stored lineage: start as a spore that carries the genome and regrows as it feeds
+	var body: Array = []
+	if genome != null and bool(opts.get("start_spore", false)):
+		genome = genome.copy()
+		body = genome.cells.duplicate(true)
+		genome.cells = [[0, 0, "core"]]
 	var o: Organism = super.add_player(slot, pname, genome)
+	if not body.is_empty():
+		o.genome.cells = body
+		for bc in body:
+			var hx := Vector2i(int(bc[0]), int(bc[1]))
+			if hx != Vector2i.ZERO:
+				o.missing[hx] = 0.0
 	if opts.has("challenge"):
 		for m in opts["challenge"].get("start_mutations", []):
 			Evolution.grant(o, m)

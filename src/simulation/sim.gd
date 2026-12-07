@@ -224,6 +224,43 @@ func step() -> void:
 	perf["misc"] += t4 - t3
 
 
+## Effective swimming speed right now. Pure: shared by the authoritative step and client prediction.
+static func speed_of(o: Organism, env: Dictionary) -> float:
+	var st: Dictionary = o.stats
+	var eff: Dictionary = o.effects
+	var bal: Dictionary = Content.balance
+	var sp: float = st["speed"]
+	if eff.has("stun"):
+		return 0.0
+	if eff.has("burst"):
+		sp *= float(Content.abilities["burst"]["speed_mul"])
+	if eff.has("camo"):
+		sp *= float(Content.abilities["camouflage"]["speed_mul"])
+	if eff.has("slow"):
+		sp *= 0.55
+	if o.starving:
+		sp *= 0.65
+	if float(env["temp"]) < float(bal["temp_ok_low"]) - float(st["cold_tol"]):
+		sp *= 0.78
+	if float(env["oxygen"]) < float(bal["oxygen_ok"]) and not o.flags.has("anaerobic"):
+		sp *= 0.85
+	return sp
+
+
+## One step of free-swimming motion. Pure apart from `o`: shared with client prediction.
+static func integrate_motion(o: Organism, mv: Vector2, sp: float, cur: Vector2, d: float, world: float) -> void:
+	var st: Dictionary = o.stats
+	if mv.length_squared() > 1.0:
+		mv = mv.normalized()
+	o.vel += (mv * sp - o.vel) * minf(1.0, float(st["accel_f"]) * d)
+	o.pos += (o.vel + cur * (1.0 - float(st["current_grip"])) + o.push) * d
+	o.push *= maxf(0.0, 1.0 - 3.5 * d)
+	if mv.length_squared() > 0.01 and sp > 0.0:
+		o.rot = rotate_toward(o.rot, mv.angle(), float(st["turn_f"]) * d)
+	o.pos.x = clampf(o.pos.x, o.radius, world - o.radius)
+	o.pos.y = clampf(o.pos.y, o.radius, world - o.radius)
+
+
 func _step_org(o: Organism, d: float, near: bool) -> void:
 	var st: Dictionary = o.stats
 	var bal: Dictionary = Content.balance
@@ -266,25 +303,14 @@ func _step_org(o: Organism, d: float, near: bool) -> void:
 		mv = mv.normalized()
 	if eff.has("stun"):
 		mv = Vector2.ZERO
-	var sp: float = st["speed"]
-	if eff.has("burst"):
-		sp *= float(Content.abilities["burst"]["speed_mul"])
 	if eff.has("camo"):
-		sp *= float(Content.abilities["camouflage"]["speed_mul"])
 		o.energy -= float(Content.abilities["camouflage"]["drain"]) * d
 		if o.energy <= 0.5:
 			eff.erase("camo")
-	if eff.has("slow"):
-		sp *= 0.55
-	if o.starving:
-		sp *= 0.65
+	var sp: float = speed_of(o, env)
 	var temp: float = env["temp"]
 	var cold: bool = temp < float(bal["temp_ok_low"]) - float(st["cold_tol"])
-	if cold:
-		sp *= 0.78
 	var low_oxy: bool = float(env["oxygen"]) < float(bal["oxygen_ok"]) and not o.flags.has("anaerobic")
-	if low_oxy:
-		sp *= 0.85
 	var prev_vel: Vector2 = o.vel
 	if o.attach_to >= 0:
 		var host: Organism = orgs.get(o.attach_to)
@@ -295,12 +321,8 @@ func _step_org(o: Organism, d: float, near: bool) -> void:
 			o.vel = host.vel
 			Combat.parasite_drain(self, o, host, d)
 	else:
-		o.vel += (mv * sp - o.vel) * minf(1.0, float(st["accel_f"]) * d)
-		var cur: Vector2 = env["cur"]
-		o.pos += (o.vel + cur * (1.0 - float(st["current_grip"])) + o.push) * d
-		o.push *= maxf(0.0, 1.0 - 3.5 * d)
+		integrate_motion(o, mv, sp, env["cur"], d, size)
 		if mv.length_squared() > 0.01:
-			o.rot = rotate_toward(o.rot, mv.angle(), float(st["turn_f"]) * d)
 			o.energy -= float(st["move_cost_f"]) * mv.length_squared() * (2.2 if eff.has("burst") else 1.0) * d
 	o.pos.x = clampf(o.pos.x, o.radius, size - o.radius)
 	o.pos.y = clampf(o.pos.y, o.radius, size - o.radius)

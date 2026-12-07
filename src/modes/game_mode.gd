@@ -11,6 +11,7 @@ var finished: bool = false
 var outcome: String = ""          # "victory" | "defeat" | "time" | ""
 var winner: int = -1
 var next_bot_slot: int = 1000
+var extra_viewers: Array[Vector2] = []   # camera positions that need full detail (spectating, menu backdrop)
 
 
 static func create(p_kind: String, p_sim: Sim, p_opts: Dictionary = {}) -> GameMode:
@@ -123,6 +124,7 @@ func _update_viewers() -> void:
 			o = sim.orgs.get(int(rec["spectate"]))
 		if o != null:
 			sim.viewers.append(o.pos)
+	sim.viewers.append_array(extra_viewers)
 
 
 func _track() -> void:
@@ -169,6 +171,17 @@ func _snapshot_final(rec: Dictionary, o: Organism) -> void:
 	rec["eaten_prev"] = int(rec.get("eaten_prev", 0)) + int(o.counter("eaten"))
 	rec["score_prev"] = float(rec.get("score_prev", 0.0)) + o.score
 	rec["counters"] = _merge_counters(rec.get("counters", {}), o.counters)
+	rec["final_mutations"] = o.genome.mutations.duplicate()
+	var types: Array = rec.get("cell_types", [])
+	for t in o.type_counts:
+		if not types.has(t):
+			types.append(t)
+	rec["cell_types"] = types
+	var biomes: Array = rec.get("biomes", [])
+	for b in o.visited:
+		if not biomes.has(b):
+			biomes.append(b)
+	rec["biomes"] = biomes
 
 
 static func _merge_counters(a: Dictionary, b: Dictionary) -> Dictionary:
@@ -240,6 +253,42 @@ func results() -> Dictionary:
 			"deaths": r["deaths"], "history": r["history"]})
 	rows.sort_custom(func(a, b): return a["placement"] < b["placement"] if a["placement"] != b["placement"] else a["score"] > b["score"])
 	return {"kind": kind, "outcome": outcome, "winner": winner, "duration": snappedf(sim.time, 0.1), "seed": sim.seed, "rows": rows}
+
+
+## Everything the progression layer needs to know about one participant's run (see Profile.record_run).
+func run_summary(slot: int) -> Dictionary:
+	var rec: Dictionary = players.get(slot, {})
+	if rec.is_empty():
+		return {}
+	var o: Organism = sim.orgs.get(int(rec["org"]))
+	var counters: Dictionary = rec.get("counters", {}).duplicate()
+	var muts: Array = rec.get("final_mutations", []).duplicate()
+	var types: Array = rec.get("cell_types", []).duplicate()
+	var biomes: Array = rec.get("biomes", []).duplicate()
+	var genome_code: String = String(rec.get("genome", ""))
+	var species: String = String(rec.get("species", ""))
+	var history: Array = rec.get("history", [])
+	if o != null and o.alive and rec["alive"]:
+		counters = _merge_counters(counters, o.counters)
+		muts = o.genome.mutations.duplicate()
+		for t in o.type_counts:
+			if not types.has(t):
+				types.append(t)
+		for b in o.visited:
+			if not biomes.has(b):
+				biomes.append(b)
+		genome_code = o.genome.encode()
+		species = o.genome.species_name()
+		history = o.history
+	var humans: int = 0
+	for s in players:
+		humans += 1
+	return {"mode": kind, "outcome": outcome if outcome != "" else ("victory" if rec["alive"] else "defeat"), "placement": int(rec["placement"]),
+		"participants": humans, "score": int(rec["score"]), "time_alive": float(rec["time_alive"]), "max_cells": int(rec["max_cells"]),
+		"max_stage": int(rec["max_stage"]), "mutations": muts, "cell_types": types, "biomes": biomes, "counters": counters,
+		"species": species, "genome": genome_code, "discovered": [], "difficulty": sim.difficulty,
+		"permadeath": bool(opts.get("permadeath", false)), "history": history.duplicate(true), "name": String(rec["name"]),
+		"kills": int(rec["kills"]), "deaths": int(rec["deaths"]), "duration": sim.time}
 
 
 func to_dict() -> Dictionary:
