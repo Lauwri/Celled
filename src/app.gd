@@ -215,7 +215,7 @@ func toast(text: String, tone: String = "neutral") -> void:
 	var ins: Vector4 = UI.safe_insets(get_viewport())
 	m.add_theme_constant_override("margin_left", int(ins.x) + 20)
 	m.add_theme_constant_override("margin_right", int(ins.z) + 20)
-	m.add_theme_constant_override("margin_top", (int(ins.y) + 12) if _toasts.get_child_count() == 0 else 0)
+	m.add_theme_constant_override("margin_top", (int(ins.y) + (190 if game != null and screens.is_empty() else 12)) if _toasts.get_child_count() == 0 else 0)
 	m.add_child(p)
 	_toasts.add_child(m)
 	while _toasts.get_child_count() > 3:

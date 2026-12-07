@@ -47,6 +47,12 @@ func _spawn_point(_rec: Dictionary) -> Vector2:
 		for o2 in sim.query_orgs(p, 300.0):
 			if float(o2.stats["power"]) > 3.0:
 				nearest *= 0.3
+		# a primitive cell cannot cope with the abyss or the vents: start everyone somewhere livable
+		var bid: String = sim.map.biome_at(p)
+		if bid == "depths":
+			nearest *= 0.05
+		elif bid == "vents":
+			nearest *= 0.3
 		if nearest > best_d:
 			best_d = nearest
 			best = p
