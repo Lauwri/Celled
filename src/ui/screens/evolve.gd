@@ -51,7 +51,7 @@ func build() -> void:
 	var later: Button = UI.button("Later", func() -> void: _close(), "ghost")
 	later.custom_minimum_size = Vector2(130, 64)
 	top.add_child(later)
-	_scroll = ScrollContainer.new()
+	_scroll = SwipeScroll.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(_scroll)

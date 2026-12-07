@@ -14,7 +14,7 @@ const RANGES: Dictionary = {
 }
 const ENUMS: Dictionary = {
 	"quality": ["low", "medium", "high"],
-	"control_mode": ["joystick", "touch"],
+	"touch_control": ["follow", "joystick"],
 	"difficulty": ["calm", "normal", "savage"],
 }
 
@@ -23,7 +23,7 @@ static func defaults() -> Dictionary:
 	return {
 		"music_volume": 0.6, "ambience_volume": 0.7, "sfx_volume": 0.8,
 		"quality": "medium", "haptics": true, "left_handed": false, "touch_sensitivity": 1.0,
-		"control_mode": "joystick", "mouse_move": false, "high_contrast": false,
+		"touch_control": "follow", "mouse_move": false, "high_contrast": false,
 		"shape_cues": true, "reduce_motion": false, "ui_scale": 1.0, "show_fps": false,
 		"player_name": "Cell", "server_address": "127.0.0.1", "server_port": 24565,
 		"difficulty": "normal", "permadeath": false,

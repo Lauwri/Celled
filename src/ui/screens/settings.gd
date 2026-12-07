@@ -56,7 +56,7 @@ func _audio(content: VBoxContainer) -> void:
 
 func _controls(content: VBoxContainer) -> void:
 	content.add_child(UI.section("Controls"))
-	content.add_child(UI.field("Control mode", UI.choice([["joystick", "Joystick"], ["touch", "Touch steer"]], String(Settings.value("control_mode")), func(v: Variant) -> void: Settings.set_value("control_mode", String(v)))))
+	content.add_child(UI.field("Touch control", UI.choice([["follow", "Follow finger"], ["joystick", "Joystick"]], String(Settings.value("touch_control")), func(v: Variant) -> void: Settings.set_value("touch_control", String(v)))))
 	content.add_child(UI.toggle("Left-handed layout", bool(Settings.value("left_handed")), func(on: bool) -> void: Settings.set_value("left_handed", on)))
 	content.add_child(UI.field("Touch sensitivity", UI.slider(0.5, 2.0, float(Settings.value("touch_sensitivity")), func(v: float) -> void: Settings.set_value("touch_sensitivity", v), 0.05)))
 	content.add_child(UI.toggle("Mouse movement", bool(Settings.value("mouse_move")), func(on: bool) -> void: Settings.set_value("mouse_move", on)))

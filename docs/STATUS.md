@@ -48,8 +48,8 @@ ramp). The full Godot suite was not run again after the fix to the one flaky tes
 * Modes: solo (lineage, autosave, resume, permadeath, 3 difficulties), co-op (2 to 4, consent-based bonds,
   transfers, boss stages), deathmatch (20 participants, bot fill, habitat collapse, spectating, leaderboard),
   daily challenge, sandbox, practice deathmatch offline.
-* Client: procedural rendering with membrane shader pass and a cheaper fallback, particles, HUD with floating
-  joystick, 3 ability buttons, pinch zoom, left-handed layout, keyboard, mouse and gamepad, key rebinding in
+* Client: procedural rendering with membrane shader pass and a cheaper fallback, particles, HUD with
+  follow-the-finger steering (floating joystick optional), 3 ability buttons, pinch zoom, left-handed layout, keyboard, mouse and gamepad, key rebinding in
   settings, quality levels with automatic lowering, reduce-motion, shape cues, text scale.
 * 19 screens: main menu, solo setup, settings, profile, achievements (46), cosmetics (37), saves, pause, results,
   daily, leaderboards, evolve, editor, genome library, encyclopedia, replays, online, lobby, connection status.
@@ -163,6 +163,14 @@ web and mobile.
 * Habitat collapse every 100 s from 90 s, 8 minute limit. Bot-only matches now last 6.2 to 8 minutes.
 * Stage 4 is rarely reached inside one deathmatch (1 of 6 simulated winners). It is reachable in solo and co-op
   (11 stage-4 organisms after 10 simulated minutes of solo).
+
+## Feedback from the first real phone session (2026-12-07, iPhone, Brave)
+
+* Panels could not be scrolled by touch: fixed with `SwipeScroll` (tests: `tests/integration/test_touch.gd`,
+  browser group `touch:` with real touch events in emulated Chromium). Not yet confirmed on the phone.
+* Movement felt sluggish and the joystick was disliked: steering now follows the finger; acceleration 4 to 6.5,
+  turn rate 5 to 6, base thrust 96 to 104. A stronger first attempt (7 / 8) made early predators deadlier in
+  simulation and was backed off.
 
 ## Known issues
 

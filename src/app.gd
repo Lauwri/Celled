@@ -518,6 +518,24 @@ func test_state() -> Dictionary:
 		"storage_persistent": Platform.storage_persistent(), "storage": Platform.storage_available(), "update": Platform.update_available(),
 		"has_save": has_save(), "level": Profile.level(), "profile": Profile.current, "genomes": Profile.genomes().size(),
 		"mem": int(OS.get_static_memory_usage() / 1048576.0)}
+	if top_screen() != null:
+		for n in top_screen().find_children("*", "ScrollContainer", true, false):
+			var sc: ScrollContainer = n
+			if sc.is_visible_in_tree() and sc.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+				var bar: VScrollBar = sc.get_v_scroll_bar()
+				st["scroll"] = sc.scroll_vertical
+				st["scroll_max"] = int(maxf(bar.max_value - bar.page, 0.0))
+				var r: Rect2 = sc.get_global_rect()
+				st["scroll_rect"] = [r.position.x, r.position.y, r.size.x, r.size.y]
+				for bn in sc.find_children("*", "Button", true, false):
+					var btn: Button = bn
+					if btn.is_visible_in_tree() and not btn.disabled and r.encloses(btn.get_global_rect()):
+						var bc: Vector2 = btn.get_global_rect().get_center()
+						st["button"] = [bc.x, bc.y, btn.text]
+						break
+				break
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	st["view"] = [vs.x, vs.y]
 	if net != null:
 		st["net"] = String(net.get("state"))
 		var lobby: Variant = net.get("lobby")

@@ -24,8 +24,9 @@ scripts/server.sh                   # only the multiplayer server (ws://127.0.0.
 
 Desktop controls: WASD or arrows to move, mouse wheel to zoom, 1 / 2 / 3 for abilities (Space is also ability 1),
 Q to grow or divide, E for the evolution screen, Tab for the body editor, F to interact, Esc to pause. Keys can be
-rebound in Settings and a gamepad works too. Touch: floating joystick under the thumb, three ability buttons, pinch
-to zoom, and a left-handed layout in Settings.
+rebound in Settings and a gamepad works too. Touch: hold a finger on the water and the organism swims toward it (a
+floating joystick is available in Settings), three ability buttons, pinch to zoom, swipe to scroll any panel, and a
+left-handed layout in Settings.
 
 ## Game modes
 

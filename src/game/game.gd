@@ -92,6 +92,7 @@ func _apply_settings() -> void:
 	if hud != null:
 		hud.left_handed = bool(Settings.value("left_handed"))
 		hud.sensitivity = float(Settings.value("touch_sensitivity"))
+		hud.follow = String(Settings.value("touch_control")) == "follow"
 		hud.show_fps = bool(Settings.value("show_fps"))
 		hud.touch_ui = Platform.is_touch()
 
@@ -246,6 +247,8 @@ func _read_move(me: Organism) -> Vector2:
 		return mv.normalized()
 	if hud.stick_vec != Vector2.ZERO:
 		return hud.stick_vec
+	if hud.steer_active:
+		return hud.steer_vector(view.world_to_screen(session.view_pos(me)), me.radius * view.zoom)
 	var pad := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
 	if pad.length() > 0.2:
 		return pad.limit_length(1.0)

@@ -3,7 +3,7 @@
   "tick_rate": 30,
   "hex_spacing": 24.0,
   "base_stats": {
-    "thrust": 96.0, "accel": 4.0, "turn": 5.0, "digest": 0.7, "scavenge": 0.45,
+    "thrust": 104.0, "accel": 6.5, "turn": 6.0, "digest": 0.7, "scavenge": 0.45,
     "eat_range": 5.0, "sense": 300.0, "energy_cap": 0.0, "biomass_cap": 0.0,
     "regen": 0.25, "heat_tol": 0.0, "toxin_res": 0.0, "immunity": 0.05, "armor": 0.0,
     "max_cells": 24.0, "div_cost": 1.0, "dna_gain": 1.0, "upkeep_scale": 1.0, "speed_scale": 1.0,

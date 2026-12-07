@@ -188,7 +188,7 @@ static func panel(soft: bool = false, pad: int = 18) -> PanelContainer:
 
 ## Scroll container with a vertical content box; returns [scroll, content].
 static func scroll() -> Array:
-	var s := ScrollContainer.new()
+	var s := SwipeScroll.new()
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -94,7 +94,7 @@ func test_coop_world_runs_clean() -> void:
 
 func test_player_sized_bot_in_solo_world_evolves() -> void:
 	# one organism under AI control as the "player" so the full-detail path (viewers) is exercised too
-	for seed_v in [7]:
+	for seed_v in [7, 8, 9, 10]:
 		var sim := Sim.new()
 		sim.setup("solo", seed_v, {})
 		var gm: GameMode = GameMode.create("solo", sim, {"permadeath": false})

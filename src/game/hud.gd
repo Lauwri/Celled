@@ -14,6 +14,9 @@ var touch_ui: bool = false           # show the stick base and larger buttons
 var show_fps: bool = false
 
 # pointer state
+var follow: bool = true              # touch steering: true = swim toward the finger, false = floating joystick
+var steer_active: bool = false       # follow mode: a finger is down on the world
+var steer_pos: Vector2 = Vector2.ZERO
 var stick_id: int = -1000
 var stick_origin: Vector2 = Vector2.ZERO
 var stick_vec: Vector2 = Vector2.ZERO
@@ -67,6 +70,8 @@ func hint(text: String, seconds: float = 6.0) -> void:
 func reset_input() -> void:
 	stick_id = -1000
 	stick_vec = Vector2.ZERO
+	steer_active = false
+	_free.clear()
 	_held.clear()
 	_free.clear()
 	_seeking = false
@@ -194,7 +199,7 @@ func _pointer_down(idx: int, p: Vector2) -> bool:
 		_held[idx] = id
 		_press(id, p)
 		return true
-	if stick_id == -1000 and _stick_zone(p):
+	if not follow and stick_id == -1000 and _stick_zone(p):
 		stick_id = idx
 		stick_origin = p
 		stick_vec = Vector2.ZERO
@@ -203,7 +208,8 @@ func _pointer_down(idx: int, p: Vector2) -> bool:
 	if _free.size() == 2:
 		var k: Array = _free.keys()
 		_pinch_d = (_free[k[0]] as Vector2).distance_to(_free[k[1]])
-	return false
+	_update_steer()
+	return follow and steer_active
 
 
 func _pointer_move(idx: int, p: Vector2) -> void:
@@ -221,6 +227,7 @@ func _pointer_move(idx: int, p: Vector2) -> void:
 		_seek_to(p)
 	elif _free.has(idx):
 		_free[idx] = p
+		_update_steer()
 		if _free.size() == 2:
 			var k: Array = _free.keys()
 			var d2: float = (_free[k[0]] as Vector2).distance_to(_free[k[1]])
@@ -235,7 +242,27 @@ func _pointer_up(idx: int, _p: Vector2) -> void:
 		stick_vec = Vector2.ZERO
 	_held.erase(idx)
 	_free.erase(idx)
+	_update_steer()
 	_seeking = false
+
+
+## Follow mode: exactly one finger on the world steers toward it; two fingers pinch-zoom instead.
+func _update_steer() -> void:
+	steer_active = follow and _free.size() == 1 and session != null and session.me() != null and session.kind != "replay"
+	if steer_active:
+		steer_pos = _free.values()[0]
+
+
+## Movement input from touch steering, given where the player's organism is on screen. Zero when idle.
+func steer_vector(me_screen: Vector2, me_radius_px: float) -> Vector2:
+	if not steer_active:
+		return Vector2.ZERO
+	var d: Vector2 = steer_pos - me_screen
+	var dist: float = d.length()
+	if dist < me_radius_px * 0.5 + 6.0:
+		return Vector2.ZERO
+	var full: float = 110.0 / maxf(sensitivity, 0.3)
+	return d / dist * clampf(dist / full, 0.4, 1.0)
 
 
 func _press(id: String, p: Vector2) -> void:
@@ -455,8 +482,14 @@ func _draw() -> void:
 				var c: Vector2 = b["c"]
 				draw_colored_polygon(PackedVector2Array([c + Vector2(12.0 * dir, 0), c + Vector2(-8.0 * dir, -12.0), c + Vector2(-8.0 * dir, 12.0)]), UI.TEXT)
 		return
+	# ---- touch steering target
+	if follow and steer_active:
+		draw_arc(steer_pos, 34.0, 0.0, TAU, 32, Color(0.45, 0.94, 0.82, 0.35), 2.5, true)
+		draw_circle(steer_pos, 5.0, Color(0.45, 0.94, 0.82, 0.45))
 	# ---- stick
-	if stick_id != -1000:
+	if follow:
+		pass
+	elif stick_id != -1000:
 		draw_circle(stick_origin, STICK_R, Color(1, 1, 1, 0.07))
 		draw_arc(stick_origin, STICK_R, 0.0, TAU, 40, Color(0.45, 0.94, 0.82, 0.4), 2.5, true)
 		draw_circle(stick_origin + stick_vec * STICK_R, 30.0, Color(0.45, 0.94, 0.82, 0.55))

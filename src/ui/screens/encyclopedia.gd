@@ -22,7 +22,7 @@ func _init() -> void:
 func build() -> void:
 	_count_label = UI.label("", 20, UI.DIM, true)
 	body.add_child(_count_label)
-	var ts := ScrollContainer.new()
+	var ts := SwipeScroll.new()
 	ts.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	ts.custom_minimum_size = Vector2(0, 76)
 	ts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -43,7 +43,7 @@ func build() -> void:
 		tr.add_child(b)
 		_tab_buttons[tid] = b
 	_filter_row = Control.new()
-	var fs := ScrollContainer.new()
+	var fs := SwipeScroll.new()
 	fs.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	fs.custom_minimum_size = Vector2(0, 76)
 	fs.size_flags_horizontal = Control.SIZE_EXPAND_FILL

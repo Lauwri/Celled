@@ -98,7 +98,7 @@ func build() -> void:
 	_sel_label = UI.label("", 20, UI.DIM, true)
 	_left.add_child(_sel_label)
 
-	_right_scroll = ScrollContainer.new()
+	_right_scroll = SwipeScroll.new()
 	_right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
