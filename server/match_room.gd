@@ -59,6 +59,7 @@ static func create(p_id: int, p_kind: String, members: Array, p_cfg: ServerConfi
 		o.ppos = o.pos
 		o.prot = o.rot
 	r.mode._update_viewers()
+	r._lb = r.mode.leaderboard().slice(0, 12)
 	r.recorder.begin(r.sim, p_kind, -1)
 	for i in members.size():
 		r.attach(members[i], i, false)
