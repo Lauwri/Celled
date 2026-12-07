@@ -105,6 +105,7 @@ func build() -> void:
 	_right = UI.vbox(12)
 	_right_scroll.add_child(_right)
 	_build_controls()
+	_right_scroll.resized.connect(_fit_palette)
 	_arrange()
 	_refresh()
 
@@ -113,7 +114,7 @@ func _layout() -> void:
 	super._layout()
 	if _left != null and is_inside_tree():
 		_arrange()
-		_fit_palette()
+		call_deferred("_fit_palette")
 
 
 func _arrange() -> void:
@@ -141,10 +142,11 @@ func _arrange() -> void:
 
 
 func _fit_palette() -> void:
-	if _palette == null:
+	if _palette == null or _right_scroll == null:
 		return
-	var vis: Vector2 = get_viewport().get_visible_rect().size
-	var avail: float = (vis.x - 48.0) if _portrait else minf(vis.x - 48.0, 860.0) * 0.5
+	var avail: float = _right_scroll.size.x - 24.0
+	if avail <= 0.0:
+		return
 	var cols: int = clampi(int(avail / 200.0), 1, 3)
 	if cols != _pal_cols:
 		_pal_cols = cols
@@ -246,7 +248,7 @@ func _refresh() -> void:
 			Bio.set_tile_sub(tile, "%s biomass" % Bio.num(Evolution.div_cost(o, tid)), UI.DIM)
 			tile.modulate = Color.WHITE
 		else:
-			Bio.set_tile_sub(tile, "Locked: " + Bio.requirement_text(tid), UI.ACCENT2)
+			Bio.set_tile_sub(tile, "Locked", UI.ACCENT2)
 			tile.modulate = Color(1, 1, 1, 0.6)
 	_update_selection(o)
 	_update_abilities(o)
@@ -295,7 +297,10 @@ func _update_selection(o: Organism) -> void:
 	if _type == "":
 		hint = "Choose a cell type, then tap a free slot to grow it."
 	else:
-		hint = can if can != "" else "%s costs %s biomass." % [Bio.cell_name(_type), Bio.num(Evolution.div_cost(o, _type))]
+		if can != "":
+			hint = can.substr(0, 1).to_upper() + can.substr(1) + "."
+		else:
+			hint = "%s costs %s biomass." % [Bio.cell_name(_type), Bio.num(Evolution.div_cost(o, _type))]
 		if not Evolution.unlocked(o, _type):
 			hint = "%s is locked. Needs: %s." % [Bio.cell_name(_type), Bio.requirement_text(_type)]
 		elif kind == "cell" and cell != null and cell.type != _type:

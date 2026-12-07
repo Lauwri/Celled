@@ -58,8 +58,8 @@ func build() -> void:
 
 func show_tab(id: String) -> void:
 	tab = id
-	if _tab_buttons.has(id):
-		(_tab_buttons[id] as Button).set_pressed_no_signal(true)
+	for k in _tab_buttons:
+		(_tab_buttons[k] as Button).set_pressed_no_signal(String(k) == id)
 	_update_counts()
 	_build_filter()
 	_fill()

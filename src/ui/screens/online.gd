@@ -355,7 +355,7 @@ func _build_account() -> void:
 		c.queue_free()
 	var acc: Dictionary = _net.account
 	var guest: bool = bool(acc.get("guest", true))
-	_acct_box.add_child(UI.label("Signed in as %s%s" % [String(acc.get("name", "Guest")), " (guest)" if guest else ""], 22, UI.TEXT, true))
+	_acct_box.add_child(UI.label("Playing as a guest" if guest else "Signed in as %s" % String(acc.get("name", "")), 22, UI.TEXT, true))
 	if not guest:
 		_acct_box.add_child(UI.button("Log out", func() -> void: _net.logout(), "secondary"))
 		return
