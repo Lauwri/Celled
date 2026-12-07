@@ -259,6 +259,13 @@ noscript { position: absolute; inset: 0; z-index: 30; display: flex; align-items
 			steps.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
 		}
 		return Promise.all(steps.map(function (p) { return p.catch(function () {}); })).then(function () {
+			// the HTTP cache may hold the same damaged bytes: refresh the engine files from the network
+			var names = [CFG.executable + '.js', CFG.executable + '.wasm', CFG.mainPack].filter(Boolean);
+			setPhase('Downloading a fresh copy...');
+			return Promise.all(names.map(function (n) {
+				return fetch(new URL(n, BASE), { cache: 'reload' }).then(function (r) { return r.arrayBuffer(); }).catch(function () {});
+			}));
+		}).then(function () {
 			var url = new URL(location.href);
 			url.searchParams.delete('reset-cache');
 			if (redirect) { location.replace(url.toString()); } else { location.reload(); }

@@ -211,6 +211,8 @@ async function networkFirst(request, cacheName) {
 self.addEventListener('fetch', (event) => {
 	const request = event.request;
 	if (request.method !== 'GET' || request.headers.has('range')) { return; }
+	// an explicit cache bypass (Repair, hard reload) goes straight to the network
+	if (request.cache === 'reload' || request.cache === 'no-store') { return; }
 	const url = new URL(request.url);
 	if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) { return; }
 	const rel = url.pathname.slice(SCOPE_PATH.length);
