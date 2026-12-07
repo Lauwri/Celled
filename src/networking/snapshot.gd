@@ -9,7 +9,7 @@ const VERSION: int = 1
 const POS: float = 8.0          # position quantisation (1/8 px)
 const GLOBAL_EVENTS: Array = ["announce", "env_warn", "env_start", "env_end", "match_end", "eliminated", "collapse", "collapse_warn", "boss_spawn", "boss_down", "inherit", "respawn"]
 
-const FX_BITS: Dictionary = {"camo": 1, "burst": 2, "stun": 4, "slow": 8, "poison": 16, "suction": 32, "shred": 128, "latch_window": 1024}
+const FX_BITS: Dictionary = {"camo": 1, "burst": 2, "stun": 4, "slow": 8, "poison": 16, "suction": 32, "shred": 128, "latch_window": 1024, "grace": 2048}
 
 static var _mut_by_hash: Dictionary = {}
 static var _ability_ids: Array = []

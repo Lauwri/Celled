@@ -37,7 +37,7 @@ func _spawn_point(_rec: Dictionary) -> Vector2:
 	# spread participants evenly so nobody starts on top of a rival
 	var best := Vector2(sim.size * 0.5, sim.size * 0.5)
 	var best_d: float = -1.0
-	for _i in 30:
+	for _i in 40:
 		var p := Vector2(sim.rng.randf_range(200.0, sim.size - 200.0), sim.rng.randf_range(200.0, sim.size - 200.0))
 		var nearest: float = 1e12
 		for slot in players:
@@ -47,6 +47,8 @@ func _spawn_point(_rec: Dictionary) -> Vector2:
 		for o2 in sim.query_orgs(p, 300.0):
 			if float(o2.stats["power"]) > 3.0:
 				nearest *= 0.3
+			if o2.cells.size() > 1 and o2.pos.distance_to(p) < o2.radius + 140.0:
+				nearest *= 0.1   # never start inside or right next to something that can swallow a single cell
 		# a primitive cell cannot cope with the abyss or the vents: start everyone somewhere livable
 		var bid: String = sim.map.biome_at(p)
 		if bid == "depths":

@@ -354,6 +354,7 @@ func test_coop_boss_stage_direct() -> void:
 	eq(boss.boss_id, "devourer", "the requested boss comes first")
 	var dist: float = boss.pos.distance_to(a[2][0].pos)
 	gt(dist, 300.0, "boss arrives at the edge, not on top of the players")
+	a[2][0].effects.erase("grace")   # the test strikes within the first second; spawn protection would block it
 	for c in boss.cells.duplicate():
 		Combat.damage(sim, boss, c, 99999.0, "contact", a[2][0])
 	_tick(sim, gm, 45)

@@ -805,7 +805,7 @@ func kill(o: Organism) -> void:
 		if b != null:
 			b.bonds.erase(o.id)
 	o.bonds = []
-	emit("die", {"id": o.id, "x": o.pos.x, "y": o.pos.y, "by": killer.id if killer != null else -1, "owner": o.owner,
+	emit("die", {"id": o.id, "x": o.pos.x, "y": o.pos.y, "by": killer.id if killer != null else -1, "owner": o.owner, "cause": o.last_hit_kind,
 		"boss": o.boss_id, "cells": o.cells.size(), "name": o.name, "species": o.species,
 		"big": killer != null and float(o.stats["mass"]) > float(killer.stats["mass"]) * 1.8})
 

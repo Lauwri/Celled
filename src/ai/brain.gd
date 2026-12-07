@@ -211,6 +211,8 @@ func think(sim: Sim, o: Organism) -> void:
 	var pref: float = float(prof.get("biomes", {}).get(o.biome, 1.0 if prof.get("biomes", {}).is_empty() else 0.0))
 	if pref <= 0.0 and not is_bot:
 		u_env = maxf(u_env, 0.55)
+	if is_bot and o.stress > 0.2:
+		u_env = maxf(u_env, 1.3)   # match bots treat lethal water (heat, toxins, a dying habitat) as the first priority
 	var u_lure: float = 0.5 * curiosity if threat != null and threat_d < 0.0 else 0.0
 	var u_host: float = 0.9 if host != null and Combat.ready(o, "latch") else 0.0
 	var u_friend: float = 0.6 if friend != null else 0.0

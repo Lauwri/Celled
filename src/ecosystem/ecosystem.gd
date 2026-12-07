@@ -9,6 +9,9 @@ var ncols: int = 1
 var ncell: float = 256.0
 var counts: Dictionary = {}        # species id -> living count
 var targets: Dictionary = {}       # species id -> desired count
+var ramp_full: Dictionary = {}     # deathmatch: species id -> full predator count reached after RAMP_TIME
+const RAMP_START: float = 0.3
+const RAMP_TIME: float = 210.0
 var event_timer: float = 30.0
 var virus_timer: float = 3.0
 var pop_timer: float = 0.0
@@ -37,7 +40,10 @@ func setup(sim: Sim, populate: bool) -> void:
 		if sd["tags"].has("predator") or sd["tags"].has("parasite"):
 			t *= float(sim.diff["predator_pop"])
 			if sim.mode == "deathmatch":
+				# a match opens calm and grows dangerous: hunters start scarce and reach full numbers over the early game
 				t *= 0.5
+				ramp_full[sid] = int(round(t))
+				t *= RAMP_START
 		targets[sid] = int(round(t))
 	event_timer = sim.rng.randf_range(25.0, 40.0)
 	events_enabled = bool(sim.cfg.get("events", true))
@@ -92,6 +98,10 @@ func step(dt: float) -> void:
 	pop_timer -= dt
 	if pop_timer <= 0.0:
 		pop_timer = 0.5
+		if not ramp_full.is_empty():
+			var k: float = lerpf(RAMP_START, 1.0, clampf(sim.time / RAMP_TIME, 0.0, 1.0))
+			for sid in ramp_full:
+				targets[sid] = int(round(float(ramp_full[sid]) * k))
 		_population(sim)
 	virus_timer -= dt
 	if virus_timer <= 0.0:

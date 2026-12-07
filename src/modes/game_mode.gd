@@ -56,6 +56,10 @@ func _spawn_for(rec: Dictionary, genome: Genome) -> Organism:
 	var o: Organism = sim.spawn_player(int(rec["slot"]), genome, _spawn_point(rec), int(rec["team"]), String(rec["name"]))
 	rec["org"] = o.id
 	rec["alive"] = true
+	# a fresh spawn cannot be hurt by (or hurt) other organisms for a few seconds
+	var grace: float = Content.b("spawn_grace", 5.0)
+	if grace > 0.0:
+		o.effects["grace"] = grace
 	if int(rec["lineage"]) >= 0:
 		o.lineage = int(rec["lineage"])
 	else:

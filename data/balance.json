@@ -26,6 +26,7 @@
   "biomass_to_energy": 2.5,
   "overflow_to_biomass": 0.3,
   "starve_dps": 2.5,
+  "spawn_grace": 5.0,
   "evo_base": 10.0,
   "evo_growth": 0.35,
   "evo_growth2": 0.06,
@@ -89,7 +90,7 @@
     "deathmatch": { "size": 4200, "organisms": 50, "bosses": false },
     "sandbox": { "size": 2400, "organisms": 18, "bosses": false }
   },
-  "deathmatch": { "participants": 20, "max_participants": 40, "duration": 480.0, "collapse_start": 90.0, "collapse_interval": 85.0 },
+  "deathmatch": { "participants": 20, "max_participants": 40, "duration": 480.0, "collapse_start": 90.0, "collapse_interval": 100.0 },
   "coop": { "max_players": 4, "boss_first": 150.0, "boss_interval": 240.0, "duration": 900.0 },
   "xp": { "per_second": 0.2, "per_kill": 6.0, "per_mutation": 5.0, "per_stage": 20.0, "win": 80.0, "level_base": 120.0, "level_growth": 1.25 }
 }

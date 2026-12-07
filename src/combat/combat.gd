@@ -7,6 +7,8 @@ extends RefCounted
 static func damage(sim: Sim, target: Organism, cell: Cell, amount: float, kind: String, source: Organism) -> float:
 	if amount <= 0.0 or cell.hp <= 0.0 or not target.alive:
 		return 0.0
+	if source != null and source.id != target.id and (target.effects.has("grace") or source.effects.has("grace")):
+		return 0.0
 	var st: Dictionary = target.stats
 	var mul: float = 1.0
 	match kind:
@@ -30,6 +32,7 @@ static func damage(sim: Sim, target: Organism, cell: Cell, amount: float, kind: 
 		return 0.0
 	cell.hp -= dealt
 	cell.flash = 0.35
+	target.last_hit_kind = kind
 	target.count("dmg_taken", dealt)
 	if source != null and source.id != target.id:
 		target.last_hit_by = source.id
@@ -119,6 +122,16 @@ static func interact(sim: Sim, a: Organism, b: Organism, dt: float) -> void:
 		b_near[0].off_v -= push.rotated(-b.rot) * 3.0
 
 
+## Wild plant eaters, grazers and decomposers do not swallow smaller organisms; players, match bots, bosses and meat eaters do.
+static func _eats_meat(o: Organism) -> bool:
+	if o.owner >= 0 or not (o.brain is Brain):
+		return true
+	var br: Brain = o.brain
+	if br.is_bot:
+		return true
+	return (br.prof.get("diet", ["meat"]) as Array).has("meat")
+
+
 ## Cell `ca` of `a` attacks cell `cb` of `b` if it is able to.
 static func _strike(sim: Sim, a: Organism, ca: Cell, b: Organism, cb: Cell, dt: float) -> void:
 	var st: Dictionary = a.stats
@@ -136,7 +149,7 @@ static func _strike(sim: Sim, a: Organism, ca: Cell, b: Organism, cb: Cell, dt: 
 	elif ca.type == "core" and float(st["core_contact"]) > 0.0:
 		dmg = float(st["core_contact"]) * float(st["contact_scale"]) * dt
 	var ratio: float = Content.b("engulf_mass_ratio")
-	if (ca.type == "digestive" or ca.type == "core") and not b.is_boss and float(b.stats["mass"]) < float(st["mass"]) * ratio:
+	if (ca.type == "digestive" or ca.type == "core") and not b.is_boss and float(b.stats["mass"]) < float(st["mass"]) * ratio and _eats_meat(a):
 		damage(sim, b, cb, Content.b("engulf_dps") * dt, "engulf", a)
 	if dmg <= 0.0:
 		return

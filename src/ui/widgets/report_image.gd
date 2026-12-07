@@ -167,6 +167,9 @@ static func render(host: Node, run: Dictionary, date_text: String = "") -> Packe
 	host.add_child(vp)
 	await host.get_tree().process_frame
 	await host.get_tree().process_frame
+	if DisplayServer.get_name() == "headless":
+		vp.queue_free()   # no renderer: nothing is ever drawn, and waiting for a drawn frame would never return
+		return PackedByteArray()
 	await RenderingServer.frame_post_draw
 	var img: Image = vp.get_texture().get_image() if vp.get_texture() != null else null
 	vp.queue_free()

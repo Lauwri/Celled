@@ -179,3 +179,45 @@ func test_killing_the_last_vital_cell_kills_the_organism() -> void:
 	ok(not sim.orgs.has(o.id), "removed from sim.orgs")
 	ok(not sim.list.has(o), "removed from sim.list")
 	ok(sim.food.count > 0, "corpse leaves food")
+
+
+func test_spawn_grace_blocks_damage_both_ways_then_expires() -> void:
+	var sim := empty_sim()
+	var fresh: Organism = _target(sim)
+	var rival: Organism = make_org(sim, [[0, 0, "core"], [1, 0, "offensive"]], [], Vector2(1400, 300), 1)
+	fresh.effects["grace"] = 1.0
+	var c: Cell = fresh.cell_map[Vector2i(1, 0)]
+	near(Combat.damage(sim, fresh, c, 10.0, "bite", rival), 0.0, 0.0001, "a protected newcomer takes no damage from others")
+	near(Combat.damage(sim, rival, rival.cells[0], 10.0, "contact", fresh), 0.0, 0.0001, "and deals none")
+	gt(Combat.damage(sim, fresh, c, 2.0, "heat", null), 0.0, "the environment still hurts")
+	run(sim, 1.2)
+	ok(not fresh.effects.has("grace"), "protection expires")
+	gt(Combat.damage(sim, fresh, c, 5.0, "bite", rival), 0.0, "normal damage afterwards")
+
+
+func test_mode_spawn_grants_grace() -> void:
+	var sim := Sim.new()
+	sim.setup("deathmatch", 5, {"populate": false, "events": false, "size": 2400})
+	var gm: GameMode = GameMode.create("deathmatch", sim, {"bots": 0, "headless": true})
+	var o: Organism = gm.add_player(0, "Tester")
+	near(o.effect("grace"), Content.b("spawn_grace"), 0.001)
+	gt(Content.b("spawn_grace"), 2.0)
+
+
+func test_wild_plant_eaters_do_not_engulf_but_meat_eaters_do() -> void:
+	var sim := empty_sim()
+	var me: Organism = make_org(sim, [[0, 0, "core"]], [], Vector2(1200, 300))
+	var c: Cell = me.cells[0]
+	var grazer: Organism = sim.eco.make_species(sim, "sunleaf", Vector2(1400, 300), 1.0, false)
+	var hunter: Organism = sim.eco.make_species(sim, "gnasher", Vector2(1600, 300), 1.0, false)
+	ok(float(me.stats["mass"]) < float(grazer.stats["mass"]) * Content.b("engulf_mass_ratio"), "small enough to be swallowed by size alone")
+	var gcore: Cell = grazer.cells[0]
+	var hp0: float = c.hp
+	Combat._strike(sim, grazer, gcore, me, c, 0.1)
+	near(c.hp, hp0, 0.0001, "a plant eater leaves a tiny cell alone")
+	var hcore: Cell = hunter.cells[0]
+	for hc in hunter.cells:
+		if hc.type == "core" or hc.type == "digestive":
+			hcore = hc
+	Combat._strike(sim, hunter, hcore, me, c, 0.1)
+	lt(c.hp, hp0, "a meat eater swallows it")

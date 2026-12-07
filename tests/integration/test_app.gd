@@ -89,3 +89,50 @@ func test_other_modes_start_and_replay_plays() -> void:
 	ok(not app.watch_replay(PackedByteArray([1, 2, 3, 4])), "garbage replay is refused")
 	app.leave_game()
 	await _frames(2)
+
+
+func test_results_replay_and_report_export() -> void:
+	await _frames(3)
+	app.start_solo({"seed": 78, "slot": "t2"})
+	await _frames(10)
+	for i in 240:   # 8 simulated seconds, independent of how fast frames are produced (replays need more than 2 s)
+		app.game.session.update(1.0 / 30.0)
+	await _frames(5)
+	app.finish_run()
+	await _frames(4)
+	var res: Screen = app.top_screen()
+	ok(res != null and res.id == "results", "results screen shown")
+	if res == null:
+		return
+	eq(String(res.get("run").get("outcome", "")), "quit", "a run the player ends is not a victory")
+	eq(res.call("headline_text"), "Run ended")
+	# evolution report image: needs a real renderer, so headless runs only prove the failure path is graceful
+	await res.call("export_report")
+	var png: PackedByteArray = res.get("last_report_bytes")
+	if DisplayServer.get_name() == "headless":
+		ok(png.is_empty(), "no renderer: export reports failure instead of crashing")
+		print("        [info] report image export needs a display; run this test under xvfb to verify the PNG")
+	else:
+		gt(png.size(), 10000, "report PNG has content")
+		eq(png.slice(0, 4), PackedByteArray([0x89, 0x50, 0x4E, 0x47]), "PNG signature")
+		var img := Image.new()
+		eq(img.load_png_from_buffer(png), OK, "PNG decodes")
+		gt(img.get_width(), 600.0)
+		print("        [info] report image %dx%d, %d bytes" % [img.get_width(), img.get_height(), png.size()])
+	# replay of the run that just ended
+	res.call("watch_replay")
+	await _frames(10)
+	ok(app.game != null, "replay viewer running")
+	eq(String(app.run_info.get("kind", "")), "replay")
+	ok(app.game.session is ReplaySession, "plays through the replay session")
+	var rs: ReplaySession = app.game.session
+	gt(rs.length, 1.0, "replay has duration")
+	var t0: float = rs.t
+	await _frames(20)
+	gt(rs.t, t0, "replay time advances")
+	rs.seek(rs.length * 0.5)
+	await _frames(3)
+	gt(rs.t, rs.length * 0.4, "seeking works")
+	app.leave_game()
+	await _frames(3)
+	ok(app.game == null)

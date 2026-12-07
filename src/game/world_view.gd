@@ -573,6 +573,8 @@ func _draw_over(ci: CanvasItem) -> void:
 			for s in 3:
 				var off: Vector2 = Vector2.from_angle(rot + PI * 0.5) * (s - 1) * o.radius * 0.5
 				ci.draw_line(p + back * o.radius + off, p + back * (o.radius + 26.0 + 8.0 * sin(time * 30.0 + s)) + off, Color(1, 1, 1, 0.35), 2.0)
+		if o.effects.has("grace"):
+			ci.draw_arc(p, o.radius + 9.0 + (0.0 if reduce_motion else 2.0 * sin(time * 6.0)), 0.0, TAU, 40, Color(0.75, 0.95, 1.0, 0.55), 2.0, true)
 		if o.effects.has("stun"):
 			for s in 3:
 				var sa: float = time * 5.0 + TAU * s / 3.0

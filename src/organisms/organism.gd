@@ -55,6 +55,7 @@ var attach_to: int = -1        # host organism id when latched as a parasite
 var attach_off: Vector2 = Vector2.ZERO
 var last_hit_by: int = -1
 var last_hit_t: float = -100.0
+var last_hit_kind: String = ""     # kind of the most recent damage (bite, toxin, virus, starve, heat, env ...)
 var div_cd: float = 0.0
 var repro_cd: float = 0.0
 var struct_ver: int = 0
