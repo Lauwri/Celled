@@ -1,1 +1,749 @@
-{"version":1,"achievements":[]}
+{
+ "version": 1,
+ "achievements": [
+  {
+   "id": "first_steps",
+   "name": "First Steps",
+   "desc": "Finish your first run.",
+   "glyph": "◦",
+   "xp": 20,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "runs",
+    "value": 1
+   },
+   "reward": ""
+  },
+  {
+   "id": "first_meal",
+   "name": "First Meal",
+   "desc": "Eat 10 pieces of food in total.",
+   "glyph": "●",
+   "xp": 15,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "eaten",
+    "value": 10
+   },
+   "reward": ""
+  },
+  {
+   "id": "first_division",
+   "name": "Mitosis",
+   "desc": "Divide a cell for the first time.",
+   "glyph": "÷",
+   "xp": 15,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "divisions",
+    "value": 1
+   },
+   "reward": ""
+  },
+  {
+   "id": "first_mutation",
+   "name": "First Mutation",
+   "desc": "End a run with at least one mutation.",
+   "glyph": "✦",
+   "xp": 20,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "mutation_count",
+    "value": 1
+   },
+   "reward": ""
+  },
+  {
+   "id": "stage2",
+   "name": "Multicellular",
+   "desc": "Reach evolution stage 2.",
+   "glyph": "②",
+   "xp": 30,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "max_stage",
+    "value": 2
+   },
+   "reward": ""
+  },
+  {
+   "id": "stage3",
+   "name": "Specialised",
+   "desc": "Reach evolution stage 3.",
+   "glyph": "③",
+   "xp": 50,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "max_stage",
+    "value": 3
+   },
+   "reward": ""
+  },
+  {
+   "id": "stage4",
+   "name": "Complex Life",
+   "desc": "Reach evolution stage 4.",
+   "glyph": "④",
+   "xp": 80,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "max_stage",
+    "value": 4
+   },
+   "reward": ""
+  },
+  {
+   "id": "producer",
+   "name": "Producer",
+   "desc": "Photosynthesise and make 200 energy in one run.",
+   "glyph": "☀",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "all",
+    "conds": [
+     {
+      "type": "has_mutations",
+      "all": [
+       "photosynthesis"
+      ]
+     },
+     {
+      "type": "run",
+      "key": "energy_made",
+      "value": 200
+     }
+    ]
+   },
+   "reward": "particles_spores"
+  },
+  {
+   "id": "predator",
+   "name": "Predator",
+   "desc": "Defeat 8 organisms in a single run.",
+   "glyph": "⚔",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "kills",
+    "value": 8
+   },
+   "reward": "particles_sparks"
+  },
+  {
+   "id": "fortress",
+   "name": "Fortress",
+   "desc": "Armour up and absorb 300 damage in one run.",
+   "glyph": "▣",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "all",
+    "conds": [
+     {
+      "type": "has_mutations",
+      "all": [
+       "reinforced_membrane",
+       "chitin_armor"
+      ]
+     },
+     {
+      "type": "run",
+      "key": "dmg_taken",
+      "value": 300
+     }
+    ]
+   },
+   "reward": ""
+  },
+  {
+   "id": "swarm",
+   "name": "Swarm",
+   "desc": "Divide 15 times in a single run.",
+   "glyph": "∴",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "divisions",
+    "value": 15
+   },
+   "reward": ""
+  },
+  {
+   "id": "parasite",
+   "name": "Parasite",
+   "desc": "Latch on to prey 3 times with parasitic attachment.",
+   "glyph": "⌇",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "all",
+    "conds": [
+     {
+      "type": "has_mutations",
+      "all": [
+       "parasitic_attachment"
+      ]
+     },
+     {
+      "type": "run",
+      "key": "latches",
+      "value": 3
+     }
+    ]
+   },
+   "reward": ""
+  },
+  {
+   "id": "symbiont",
+   "name": "Symbiont",
+   "desc": "Spend 60 seconds in symbiosis.",
+   "glyph": "⚭",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "all",
+    "conds": [
+     {
+      "type": "has_mutations",
+      "all": [
+       "symbiotic_bonding"
+      ]
+     },
+     {
+      "type": "run",
+      "key": "symbiosis_time",
+      "value": 60
+     }
+    ]
+   },
+   "reward": "profile_petal"
+  },
+  {
+   "id": "scavenger",
+   "name": "Scavenger",
+   "desc": "Eat 15 pieces of debris in one run.",
+   "glyph": "♲",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "all",
+    "conds": [
+     {
+      "type": "has_mutations",
+      "all": [
+       "scavenger_enzymes"
+      ]
+     },
+     {
+      "type": "run",
+      "key": "eaten_debris",
+      "value": 15
+     }
+    ]
+   },
+   "reward": "membrane_dotted"
+  },
+  {
+   "id": "ambusher",
+   "name": "Ambush Hunter",
+   "desc": "Land 3 ambushes while camouflaged.",
+   "glyph": "◐",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "all",
+    "conds": [
+     {
+      "type": "has_mutations",
+      "all": [
+       "camouflage"
+      ]
+     },
+     {
+      "type": "run",
+      "key": "ambushes",
+      "value": 3
+     }
+    ]
+   },
+   "reward": ""
+  },
+  {
+   "id": "extremophile",
+   "name": "Extremophile",
+   "desc": "Survive 30 seconds of extreme heat with thermophile.",
+   "glyph": "♨",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "all",
+    "conds": [
+     {
+      "type": "has_mutations",
+      "all": [
+       "thermophile"
+      ]
+     },
+     {
+      "type": "run",
+      "key": "heat_time",
+      "value": 30
+     }
+    ]
+   },
+   "reward": ""
+  },
+  {
+   "id": "survivor",
+   "name": "Survivor",
+   "desc": "Recover from an infection.",
+   "glyph": "✚",
+   "xp": 30,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "recoveries",
+    "value": 1
+   },
+   "reward": ""
+  },
+  {
+   "id": "viral_mutation",
+   "name": "Viral Gift",
+   "desc": "Gain a mutation from a virus.",
+   "glyph": "☣",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "viral_mutations",
+    "value": 1
+   },
+   "reward": ""
+  },
+  {
+   "id": "immune_memory",
+   "name": "Immune Memory",
+   "desc": "End a run with immune memory.",
+   "glyph": "⛨",
+   "xp": 30,
+   "hidden": false,
+   "cond": {
+    "type": "has_mutations",
+    "all": [
+     "immune_memory"
+    ]
+   },
+   "reward": ""
+  },
+  {
+   "id": "resistant",
+   "name": "Resistant",
+   "desc": "Resist 3 infections in one run.",
+   "glyph": "⛊",
+   "xp": 35,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "infections_resisted",
+    "value": 3
+   },
+   "reward": ""
+  },
+  {
+   "id": "boss_slayer",
+   "name": "Boss Slayer",
+   "desc": "Defeat a boss.",
+   "glyph": "♛",
+   "xp": 80,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "boss_kills",
+    "value": 1
+   },
+   "reward": "title_apex"
+  },
+  {
+   "id": "boss_hunter",
+   "name": "Boss Hunter",
+   "desc": "Defeat 5 bosses.",
+   "glyph": "♚",
+   "xp": 150,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "boss_kills",
+    "value": 5
+   },
+   "reward": ""
+  },
+  {
+   "id": "giant_killer",
+   "name": "Giant Killer",
+   "desc": "Defeat an organism much larger than you.",
+   "glyph": "⚑",
+   "xp": 60,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "giant_kills",
+    "value": 1
+   },
+   "reward": ""
+  },
+  {
+   "id": "explorer",
+   "name": "Explorer",
+   "desc": "Visit 2 biomes in one run.",
+   "glyph": "⌖",
+   "xp": 30,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "biomes_count",
+    "value": 2
+   },
+   "reward": "palette_tidal"
+  },
+  {
+   "id": "world_traveller",
+   "name": "World Traveller",
+   "desc": "Visit all 4 biomes in one run.",
+   "glyph": "⊕",
+   "xp": 70,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "biomes_count",
+    "value": 4
+   },
+   "reward": "report_sunlit"
+  },
+  {
+   "id": "deep_diver",
+   "name": "Deep Diver",
+   "desc": "Visit the depths and the vents in one run.",
+   "glyph": "⇩",
+   "xp": 50,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "biomes_count",
+    "value": 3
+   },
+   "reward": "glow_bio"
+  },
+  {
+   "id": "dm_winner",
+   "name": "Last Cell Standing",
+   "desc": "Win a deathmatch.",
+   "glyph": "★",
+   "xp": 80,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "win",
+    "value": 1,
+    "mode": "deathmatch"
+   },
+   "reward": "victory_rain"
+  },
+  {
+   "id": "dm_podium",
+   "name": "On the Podium",
+   "desc": "Finish in the top 3 of a deathmatch.",
+   "glyph": "☆",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "top3",
+    "value": 1,
+    "mode": "deathmatch"
+   },
+   "reward": ""
+  },
+  {
+   "id": "dm_underdog",
+   "name": "Underdog",
+   "desc": "Win a deathmatch with 4 cells or fewer.",
+   "glyph": "⚖",
+   "xp": 120,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "win",
+    "value": 1,
+    "mode": "deathmatch",
+    "max": {
+     "max_cells": 4
+    }
+   },
+   "reward": ""
+  },
+  {
+   "id": "coop_victory",
+   "name": "Together",
+   "desc": "Win a co-op run.",
+   "glyph": "✪",
+   "xp": 80,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "win",
+    "value": 1,
+    "mode": "coop"
+   },
+   "reward": "victory_bloom"
+  },
+  {
+   "id": "coop_healer",
+   "name": "Field Medic",
+   "desc": "Heal allies for 100 in a co-op run.",
+   "glyph": "♥",
+   "xp": 50,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "ally_healed",
+    "value": 100,
+    "mode": "coop"
+   },
+   "reward": ""
+  },
+  {
+   "id": "coop_bonder",
+   "name": "Fused",
+   "desc": "Bond with an ally in co-op.",
+   "glyph": "⚯",
+   "xp": 40,
+   "hidden": false,
+   "cond": {
+    "type": "run",
+    "key": "bonds",
+    "value": 1,
+    "mode": "coop"
+   },
+   "reward": ""
+  },
+  {
+   "id": "genome_collector",
+   "name": "Collector",
+   "desc": "Save a genome to your library.",
+   "glyph": "❖",
+   "xp": 20,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "genomes_saved",
+    "value": 1
+   },
+   "reward": "profile_helix"
+  },
+  {
+   "id": "genome_archivist",
+   "name": "Archivist",
+   "desc": "Save 10 genomes to your library.",
+   "glyph": "❏",
+   "xp": 50,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "genomes_saved",
+    "value": 10
+   },
+   "reward": ""
+  },
+  {
+   "id": "daily_first",
+   "name": "Daily Dabbler",
+   "desc": "Play a daily challenge.",
+   "glyph": "◷",
+   "xp": 30,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "daily_runs",
+    "value": 1
+   },
+   "reward": ""
+  },
+  {
+   "id": "daily_week",
+   "name": "Weekly Habit",
+   "desc": "Play 7 daily challenges.",
+   "glyph": "◴",
+   "xp": 100,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "daily_runs",
+    "value": 7
+   },
+   "reward": ""
+  },
+  {
+   "id": "lifetime_feeder",
+   "name": "Gourmand",
+   "desc": "Eat 1000 pieces of food in total.",
+   "glyph": "◉",
+   "xp": 60,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "eaten",
+    "value": 1000
+   },
+   "reward": ""
+  },
+  {
+   "id": "lifetime_killer",
+   "name": "Culling",
+   "desc": "Defeat 100 organisms in total.",
+   "glyph": "✖",
+   "xp": 80,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "kills",
+    "value": 100
+   },
+   "reward": ""
+  },
+  {
+   "id": "lifetime_time",
+   "name": "Long Haul",
+   "desc": "Play for an hour in total.",
+   "glyph": "⌛",
+   "xp": 60,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "play_time",
+    "value": 3600
+   },
+   "reward": ""
+  },
+  {
+   "id": "veteran",
+   "name": "Veteran",
+   "desc": "Complete 25 runs.",
+   "glyph": "✜",
+   "xp": 70,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "runs",
+    "value": 25
+   },
+   "reward": ""
+  },
+  {
+   "id": "champion",
+   "name": "Champion",
+   "desc": "Win 10 matches.",
+   "glyph": "♔",
+   "xp": 120,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "wins",
+    "value": 10
+   },
+   "reward": ""
+  },
+  {
+   "id": "naturalist",
+   "name": "Naturalist",
+   "desc": "Meet 10 species.",
+   "glyph": "✎",
+   "xp": 60,
+   "hidden": false,
+   "cond": {
+    "type": "discover",
+    "kind": "species",
+    "value": 10
+   },
+   "reward": ""
+  },
+  {
+   "id": "mutation_catalogue",
+   "name": "Mutation Catalogue",
+   "desc": "Discover 20 mutations.",
+   "glyph": "⚗",
+   "xp": 70,
+   "hidden": false,
+   "cond": {
+    "type": "discover",
+    "kind": "mutation",
+    "value": 20
+   },
+   "reward": ""
+  },
+  {
+   "id": "colossus",
+   "name": "Colossus",
+   "desc": "End a run as a gigantic organism.",
+   "glyph": "♜",
+   "xp": 80,
+   "hidden": true,
+   "cond": {
+    "type": "has_mutations",
+    "all": [
+     "gigantism"
+    ]
+   },
+   "reward": ""
+  },
+  {
+   "id": "chaos_theory",
+   "name": "Chaos Theory",
+   "desc": "End a run with hypermutation and 2 viral mutations.",
+   "glyph": "❂",
+   "xp": 80,
+   "hidden": true,
+   "cond": {
+    "type": "all",
+    "conds": [
+     {
+      "type": "has_mutations",
+      "all": [
+       "hypermutation"
+      ]
+     },
+     {
+      "type": "run",
+      "key": "viral_mutations",
+      "value": 2
+     }
+    ]
+   },
+   "reward": ""
+  },
+  {
+   "id": "level_hunter",
+   "name": "Experienced",
+   "desc": "Earn 1000 XP in total.",
+   "glyph": "↑",
+   "xp": 50,
+   "hidden": false,
+   "cond": {
+    "type": "lifetime",
+    "key": "xp_total",
+    "value": 1000
+   },
+   "reward": ""
+  }
+ ]
+}

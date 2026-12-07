@@ -1,1 +1,549 @@
-{"version":1,"cosmetics":[]}
+{
+ "version": 1,
+ "categories": [
+  "membrane",
+  "palette",
+  "glow",
+  "particles",
+  "profile",
+  "victory",
+  "report_theme",
+  "title"
+ ],
+ "cosmetics": [
+  {
+   "id": "membrane_smooth",
+   "name": "Smooth Membrane",
+   "category": "membrane",
+   "desc": "A clean, simple outer wall.",
+   "unlock": {
+    "type": "default"
+   },
+   "params": {
+    "style": "smooth",
+    "thickness": 1.0,
+    "opacity": 0.85
+   }
+  },
+  {
+   "id": "membrane_ridged",
+   "name": "Ridged Membrane",
+   "category": "membrane",
+   "desc": "Raised ridges along the wall.",
+   "unlock": {
+    "type": "level",
+    "value": 3
+   },
+   "params": {
+    "style": "ridged",
+    "thickness": 1.2,
+    "opacity": 0.9
+   }
+  },
+  {
+   "id": "membrane_dotted",
+   "name": "Beaded Membrane",
+   "category": "membrane",
+   "desc": "A wall studded with tiny beads.",
+   "unlock": {
+    "type": "achievement",
+    "value": "scavenger"
+   },
+   "params": {
+    "style": "dotted",
+    "thickness": 1.0,
+    "opacity": 0.8
+   }
+  },
+  {
+   "id": "membrane_double",
+   "name": "Double Wall",
+   "category": "membrane",
+   "desc": "Two nested walls, like a lipid bilayer.",
+   "unlock": {
+    "type": "level",
+    "value": 10
+   },
+   "params": {
+    "style": "double",
+    "thickness": 1.4,
+    "opacity": 1.0
+   }
+  },
+  {
+   "id": "membrane_crystal",
+   "name": "Crystalline Membrane",
+   "category": "membrane",
+   "desc": "Sharp, faceted wall. Store item.",
+   "unlock": {
+    "type": "store",
+    "value": "pack_crystal"
+   },
+   "params": {
+    "style": "ridged",
+    "thickness": 1.5,
+    "opacity": 0.7
+   }
+  },
+  {
+   "id": "palette_natural",
+   "name": "Natural",
+   "category": "palette",
+   "desc": "The colours your genome gives you.",
+   "unlock": {
+    "type": "default"
+   },
+   "params": {
+    "hue_shift": 0.0,
+    "saturation": 1.0,
+    "accent": "#7fe0c0"
+   }
+  },
+  {
+   "id": "palette_ember",
+   "name": "Ember",
+   "category": "palette",
+   "desc": "Warm shifted hues.",
+   "unlock": {
+    "type": "level",
+    "value": 2
+   },
+   "params": {
+    "hue_shift": -0.12,
+    "saturation": 1.1,
+    "accent": "#ff9a4a"
+   }
+  },
+  {
+   "id": "palette_tidal",
+   "name": "Tidal",
+   "category": "palette",
+   "desc": "Cool, washed-out blues.",
+   "unlock": {
+    "type": "achievement",
+    "value": "explorer"
+   },
+   "params": {
+    "hue_shift": 0.18,
+    "saturation": 0.8,
+    "accent": "#5ab8ff"
+   }
+  },
+  {
+   "id": "palette_twilight",
+   "name": "Twilight",
+   "category": "palette",
+   "desc": "Deep violets and rose.",
+   "unlock": {
+    "type": "level",
+    "value": 8
+   },
+   "params": {
+    "hue_shift": 0.32,
+    "saturation": 1.2,
+    "accent": "#c88cff"
+   }
+  },
+  {
+   "id": "palette_aurora",
+   "name": "Aurora",
+   "category": "palette",
+   "desc": "Shimmering greens. Store item.",
+   "unlock": {
+    "type": "store",
+    "value": "pack_aurora"
+   },
+   "params": {
+    "hue_shift": -0.3,
+    "saturation": 1.3,
+    "accent": "#6dffb0"
+   }
+  },
+  {
+   "id": "glow_soft",
+   "name": "Soft Glow",
+   "category": "glow",
+   "desc": "A faint halo.",
+   "unlock": {
+    "type": "default"
+   },
+   "params": {
+    "color": "#9fe8ff",
+    "strength": 0.3,
+    "pulse": 0.0
+   }
+  },
+  {
+   "id": "glow_ember",
+   "name": "Ember Pulse",
+   "category": "glow",
+   "desc": "A slow orange throb.",
+   "unlock": {
+    "type": "level",
+    "value": 5
+   },
+   "params": {
+    "color": "#ff7a3c",
+    "strength": 0.5,
+    "pulse": 0.8
+   }
+  },
+  {
+   "id": "glow_bio",
+   "name": "Bio Blue",
+   "category": "glow",
+   "desc": "The glow of the deep.",
+   "unlock": {
+    "type": "achievement",
+    "value": "deep_diver"
+   },
+   "params": {
+    "color": "#3cc8ff",
+    "strength": 0.7,
+    "pulse": 1.2
+   }
+  },
+  {
+   "id": "glow_nova",
+   "name": "Nova",
+   "category": "glow",
+   "desc": "A brilliant white flare.",
+   "unlock": {
+    "type": "level",
+    "value": 12
+   },
+   "params": {
+    "color": "#ffffff",
+    "strength": 0.9,
+    "pulse": 1.8
+   }
+  },
+  {
+   "id": "particles_motes",
+   "name": "Motes",
+   "category": "particles",
+   "desc": "Drifting dots.",
+   "unlock": {
+    "type": "default"
+   },
+   "params": {
+    "shape": "dot",
+    "color": "#cfeeff",
+    "count": 6
+   }
+  },
+  {
+   "id": "particles_rings",
+   "name": "Ripples",
+   "category": "particles",
+   "desc": "Expanding rings.",
+   "unlock": {
+    "type": "level",
+    "value": 4
+   },
+   "params": {
+    "shape": "ring",
+    "color": "#a0d8ff",
+    "count": 5
+   }
+  },
+  {
+   "id": "particles_sparks",
+   "name": "Sparks",
+   "category": "particles",
+   "desc": "Crackling sparks.",
+   "unlock": {
+    "type": "achievement",
+    "value": "predator"
+   },
+   "params": {
+    "shape": "spark",
+    "color": "#ffd24a",
+    "count": 10
+   }
+  },
+  {
+   "id": "particles_spores",
+   "name": "Spores",
+   "category": "particles",
+   "desc": "A cloud of spores.",
+   "unlock": {
+    "type": "achievement",
+    "value": "producer"
+   },
+   "params": {
+    "shape": "spore",
+    "color": "#9be37a",
+    "count": 14
+   }
+  },
+  {
+   "id": "particles_nebula",
+   "name": "Nebula Dust",
+   "category": "particles",
+   "desc": "Dense glittering dust. Store item.",
+   "unlock": {
+    "type": "store",
+    "value": "pack_nebula"
+   },
+   "params": {
+    "shape": "spark",
+    "color": "#ff8cf0",
+    "count": 16
+   }
+  },
+  {
+   "id": "profile_ring",
+   "name": "Ring Frame",
+   "category": "profile",
+   "desc": "A plain circular frame.",
+   "unlock": {
+    "type": "default"
+   },
+   "params": {
+    "frame": "ring",
+    "color": "#9fe8ff"
+   }
+  },
+  {
+   "id": "profile_hex",
+   "name": "Hex Frame",
+   "category": "profile",
+   "desc": "A six-sided frame.",
+   "unlock": {
+    "type": "level",
+    "value": 6
+   },
+   "params": {
+    "frame": "hex",
+    "color": "#ffd24a"
+   }
+  },
+  {
+   "id": "profile_helix",
+   "name": "Helix Frame",
+   "category": "profile",
+   "desc": "Twin strands of DNA.",
+   "unlock": {
+    "type": "achievement",
+    "value": "genome_collector"
+   },
+   "params": {
+    "frame": "helix",
+    "color": "#6dffb0"
+   }
+  },
+  {
+   "id": "profile_petal",
+   "name": "Petal Frame",
+   "category": "profile",
+   "desc": "Soft petals around the portrait.",
+   "unlock": {
+    "type": "achievement",
+    "value": "symbiont"
+   },
+   "params": {
+    "frame": "petal",
+    "color": "#ff9ac8"
+   }
+  },
+  {
+   "id": "victory_burst",
+   "name": "Burst",
+   "category": "victory",
+   "desc": "A simple burst of light.",
+   "unlock": {
+    "type": "default"
+   },
+   "params": {
+    "effect": "burst",
+    "color": "#ffffff"
+   }
+  },
+  {
+   "id": "victory_spiral",
+   "name": "Spiral",
+   "category": "victory",
+   "desc": "A spiralling galaxy of cells.",
+   "unlock": {
+    "type": "level",
+    "value": 7
+   },
+   "params": {
+    "effect": "spiral",
+    "color": "#9fe8ff"
+   }
+  },
+  {
+   "id": "victory_rain",
+   "name": "Nutrient Rain",
+   "category": "victory",
+   "desc": "Food rains from above.",
+   "unlock": {
+    "type": "achievement",
+    "value": "dm_winner"
+   },
+   "params": {
+    "effect": "rain",
+    "color": "#9be37a"
+   }
+  },
+  {
+   "id": "victory_bloom",
+   "name": "Bloom",
+   "category": "victory",
+   "desc": "An algal bloom unfurls.",
+   "unlock": {
+    "type": "achievement",
+    "value": "coop_victory"
+   },
+   "params": {
+    "effect": "bloom",
+    "color": "#ff9ac8"
+   }
+  },
+  {
+   "id": "report_deepblue",
+   "name": "Deep Blue",
+   "category": "report_theme",
+   "desc": "The classic report look.",
+   "unlock": {
+    "type": "default"
+   },
+   "params": {
+    "bg_top": "#06182a",
+    "bg_bottom": "#020a14",
+    "accent": "#5ab8ff",
+    "text": "#dff4ff"
+   }
+  },
+  {
+   "id": "report_vent",
+   "name": "Vent Red",
+   "category": "report_theme",
+   "desc": "Heat and sulphur.",
+   "unlock": {
+    "type": "level",
+    "value": 9
+   },
+   "params": {
+    "bg_top": "#2a0a06",
+    "bg_bottom": "#120302",
+    "accent": "#ff6a3c",
+    "text": "#ffe8dc"
+   }
+  },
+  {
+   "id": "report_sunlit",
+   "name": "Sunlit Gold",
+   "category": "report_theme",
+   "desc": "Bright surface waters.",
+   "unlock": {
+    "type": "achievement",
+    "value": "world_traveller"
+   },
+   "params": {
+    "bg_top": "#1d3a44",
+    "bg_bottom": "#0a1c22",
+    "accent": "#ffd24a",
+    "text": "#fff7de"
+   }
+  },
+  {
+   "id": "report_abyss",
+   "name": "Abyss Black",
+   "category": "report_theme",
+   "desc": "Near-total darkness.",
+   "unlock": {
+    "type": "level",
+    "value": 15
+   },
+   "params": {
+    "bg_top": "#05050a",
+    "bg_bottom": "#000000",
+    "accent": "#8c7cff",
+    "text": "#e6e6ff"
+   }
+  },
+  {
+   "id": "report_glacier",
+   "name": "Glacier",
+   "category": "report_theme",
+   "desc": "Pale ice. Store item.",
+   "unlock": {
+    "type": "store",
+    "value": "pack_glacier"
+   },
+   "params": {
+    "bg_top": "#1a2c3a",
+    "bg_bottom": "#0b1620",
+    "accent": "#d8f4ff",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "title_microbe",
+   "name": "Microbe",
+   "category": "title",
+   "desc": "Where everyone begins.",
+   "unlock": {
+    "type": "default"
+   },
+   "params": {
+    "text": "Microbe"
+   }
+  },
+  {
+   "id": "title_colonist",
+   "name": "Colonist",
+   "category": "title",
+   "desc": "Granted at level 4.",
+   "unlock": {
+    "type": "level",
+    "value": 4
+   },
+   "params": {
+    "text": "Colonist"
+   }
+  },
+  {
+   "id": "title_apex",
+   "name": "Apex Predator",
+   "category": "title",
+   "desc": "For the hunters.",
+   "unlock": {
+    "type": "achievement",
+    "value": "boss_slayer"
+   },
+   "params": {
+    "text": "Apex Predator"
+   }
+  },
+  {
+   "id": "title_ancient",
+   "name": "Ancient One",
+   "category": "title",
+   "desc": "Granted at level 20.",
+   "unlock": {
+    "type": "level",
+    "value": 20
+   },
+   "params": {
+    "text": "Ancient One"
+   }
+  },
+  {
+   "id": "title_founder",
+   "name": "Founder",
+   "category": "title",
+   "desc": "Store item.",
+   "unlock": {
+    "type": "store",
+    "value": "pack_founder"
+   },
+   "params": {
+    "text": "Founder"
+   }
+  }
+ ]
+}
