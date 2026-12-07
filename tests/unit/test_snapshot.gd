@@ -167,3 +167,60 @@ func test_replay_rejects_garbage() -> void:
 		junk.append(i & 255)
 	ok(ReplaySession.open(junk, err) == null, "junk body")
 	ok(not ReplayRecorder.from_bytes("ORPLxxxxxxxxxxxxxxxxxxxxxxxxxxxx".to_ascii_buffer())["ok"], "bad header")
+
+
+func _kinds(rec: ReplayRecorder) -> Array:
+	var out: Array = []
+	for h in rec.highlights:
+		out.append(String(h["kind"]))
+	return out
+
+
+func test_highlights_are_detected_and_survive_the_file() -> void:
+	var w: Array = _world(12)
+	var sim: Sim = w[0]
+	var mode: GameMode = w[1]
+	var me: Organism = mode.org_of(0)
+	var rec := ReplayRecorder.new()
+	rec.begin(sim, "solo")
+	for i in 60:
+		sim.step()
+		mode.step()
+		rec.capture(sim, me, mode, sim.drain_events())
+	eq(rec.highlights.size(), 0, "quiet play has no highlights")
+	# synthetic events in the shape the simulation emits them
+	rec.capture(sim, me, mode, [{"k": "die", "id": 9999, "by": me.id, "owner": 3, "boss": "", "cells": 6, "name": "Rival"}])
+	rec.capture(sim, me, mode, [{"k": "die", "id": 9998, "by": me.id, "owner": -1, "boss": "", "cells": 1, "name": "Mote"}])
+	rec.capture(sim, me, mode, [{"k": "stage", "id": me.id, "stage": 3}])
+	rec.capture(sim, me, mode, [{"k": "mutate", "id": me.id, "m": "", "rarity": "rare"}, {"k": "mutate", "id": me.id, "m": "", "rarity": "common"}])
+	rec.capture(sim, me, mode, [{"k": "boss_down"}, {"k": "bond", "id": me.id, "other": 77}])
+	rec.capture(sim, me, mode, [{"k": "stage", "id": 424242, "stage": 4}])
+	var kinds: Array = _kinds(rec)
+	eq(kinds.count("kill"), 1, "killing a rival is a highlight, eating a mote is not")
+	ok(kinds.has("stage") and kinds.has("mutation") and kinds.has("boss_down") and kinds.has("bond"), "stage, rare mutation, boss defeat and colony: %s" % str(kinds))
+	eq(kinds.count("stage"), 1, "someone else's evolution is not my highlight")
+	eq(kinds.count("mutation"), 1, "common mutations are not highlights")
+	# narrow escape: nearly dead, then recovered
+	me.hp_cache = 0.1
+	for i in 6:
+		sim.step()
+		me.hp_cache = 0.1
+		rec.capture(sim, me, mode, [])
+	ok(not _kinds(rec).has("escape"), "still in danger")
+	for i in 6:
+		sim.step()
+		me.hp_cache = 0.9
+		rec.capture(sim, me, mode, [])
+	ok(_kinds(rec).has("escape"), "recovering from near death is a narrow escape")
+	for i in 60:
+		sim.step()
+		mode.step()
+		rec.capture(sim, me, mode, sim.drain_events())
+	var rs: ReplaySession = ReplaySession.open(rec.to_bytes({}), [])
+	ok(rs != null, "replay opens")
+	if rs == null:
+		return
+	gt(rs.highlights.size(), 4, "highlights are stored in the replay file")
+	for h in rs.highlights:
+		ok(float(h["t"]) >= 0.0 and float(h["t"]) <= rs.length, "highlight time inside the replay")
+	ok(rs.seek(float(rs.highlights[0]["t"])), "a highlight can be jumped to")

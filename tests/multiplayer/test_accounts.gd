@@ -91,6 +91,8 @@ func test_wrong_password_rejected_and_rate_limited() -> void:
 	for i in 8:
 		c.login("Victim", "wrong-password-%d" % i)
 		h.pump(2)
+		# hashing runs on a real worker thread: wait for it, or the next attempt is answered "busy" and not counted
+		h.pump_until(func(): return h.server._jobs.is_empty(), 300)
 	h.pump_until(func(): return h.server._jobs.is_empty(), 300)
 	h.pump(5)
 	ok(notes.has("Too many attempts. Wait a moment."), "connection rate limit: %s" % str(notes))

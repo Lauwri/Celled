@@ -113,7 +113,7 @@ Backgrounding is handled by `App._on_visibility` (save, pause, mute) and is exer
 ```bash
 scripts/test.sh --browser            # exports build/web if needed, runs Playwright against scripts/serve_web.py
 scripts/test.sh --browser --export   # force a fresh export first
-node tests/browser/run.js --filter=pwa:      # one group (names are "startup:", "devices:", "game:", "pwa:", "routes:", "bridge:", "errors:", "network:", "metrics:")
+node tests/browser/run.js --filter=pwa:      # one group (names are "startup:", "devices:", "game:", "pwa:", "routes:", "bridge:", "errors:", "network:", "metrics:", "multiplayer:")
 ```
 
 Output: console report, `build/browser_results.json`, `build/web_metrics.json`. The runner builds two extra variants from `build/web_raw` (`build/web_v2` for update tests, `build/web_sub` for the `/origin/` base path).
@@ -123,9 +123,9 @@ For multiplayer tests use `tests/browser/lib/harness.js`: `startStatic()`, `star
 `startWsEcho()`, `launchBrowser()`, `openGame(browser, url, {path, query, device, permissions, initScript, ...})` returning a `Game` with `state()`, `waitState(pred)`, `cmd(...)`, `platform(key)`, `waitSW()`,
 `errors()` (console errors, page errors and failed requests; Godot warnings are filtered), and the `assert`/`test`/`note` helpers in `lib/runner.js`. Add a file to `tests/browser/suites/`.
 
-## Measurements (headless Chromium 158, software WebGL; not representative of devices)
+## Measurements (headless Chromium, software WebGL; not representative of devices)
 
-Download size (build `88e96677c819`, all precached files plus `sw.js` and `config.js`): **44,772,320 B raw, 10,106,519 B gzip, 7,106,773 B brotli**.
-Engine `engine.*.wasm` 43,699,190 B raw / 9,387,768 gzip / 6,410,453 brotli; `game.*.pck` 430,272 / 350,223 / 342,222; engine JS 317,142 / 80,007 / 68,663; `index.html` 32,906 / 10,662 / 9,115.
-Time from navigation to `ready` (localhost, no throttling): cold 3,093 ms, warm with service worker 2,086 ms and 2,886 ms. JS heap used 13.8 MB (total 26.6 MB). FPS over 10 s in the stub solo world:
-average 40.1 (min 22, max 50). Per-file numbers: `build/web_metrics.json`.
+Current numbers for the real game are kept in [STATUS.md](STATUS.md) under Measurements; per-file sizes and the
+raw results of the last run are written to `build/web_metrics.json` and `build/browser_results.json`.
+Summary of the last run: 45.07 MB raw / 10.39 MB gzip / 7.38 MB brotli to download (the engine WebAssembly is
+about 97% of it), 3.3 to 3.7 s from navigation to ready on localhost, 6 to 20 FPS under software rendering.

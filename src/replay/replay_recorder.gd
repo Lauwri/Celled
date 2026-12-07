@@ -15,6 +15,8 @@ const MAX_BYTES: int = 48 * 1024 * 1024
 var header: Dictionary = {}
 var frames: Array[PackedByteArray] = []
 var highlights: Array = []       # {t, kind, text, score}
+var _danger_t: float = -1.0
+var _danger_id: int = -1
 var viewer := Snapshot.Viewer.new()
 var slot: int = 0
 var _ev: Array = []
@@ -47,6 +49,7 @@ func capture_raw(sim: Sim, focus: Organism, mode_state: Dictionary, events: Arra
 		_ev.append(e)
 	if sim.tick % RATE != 0:
 		return
+	_track_escape(focus, sim.time)
 	if focus != null:
 		_center = focus.pos
 	if _n % KEY_EVERY == 0:
@@ -70,6 +73,7 @@ func add_frame(bytes: PackedByteArray, events: Array, focus: Organism, sim: Sim)
 		return
 	for e in events:
 		_note(e, focus, sim)
+	_track_escape(focus, sim.time)
 	frames.append(bytes)
 	_trim()
 
@@ -137,6 +141,23 @@ func _note(e: Dictionary, focus: Organism, sim: Sim) -> void:
 				_hl(t, "recover", "Fought off an infection", 1.5)
 		"objective":
 			_hl(t, "objective", String(e.get("text", "Objective complete")), 2.0)
+		"bond":
+			if int(e.get("id", -1)) == fid or int(e.get("other", -1)) == fid:
+				_hl(t, "bond", "Formed a colony", 4.0)
+
+
+## A narrow escape: the focus organism dropped below a quarter of its health and recovered past 60% without dying.
+func _track_escape(focus: Organism, t: float) -> void:
+	if focus == null or not focus.alive or focus.id != _danger_id:
+		_danger_t = -1.0
+		_danger_id = focus.id if focus != null and focus.alive else -1
+		return
+	if focus.hp_cache < 0.25:
+		_danger_t = t
+	elif _danger_t >= 0.0 and focus.hp_cache > 0.6:
+		if t - _danger_t < 45.0:
+			_hl(t, "escape", "Narrow escape", 4.5)
+		_danger_t = -1.0
 
 
 func duration() -> float:

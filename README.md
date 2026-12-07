@@ -31,7 +31,7 @@ to zoom, and a left-handed layout in Settings.
 
 | Mode | What it is |
 | --- | --- |
-| Solo | Persistent offline world with a lineage, autosave, resume, optional permadeath and four difficulties |
+| Solo | Persistent offline world with a lineage, autosave, resume, optional permadeath and three difficulties |
 | Co-op | 2 to 4 players in one ecosystem, consent based bonding, resource transfers, boss encounters |
 | Deathmatch | 20 participants (bots fill empty seats), a shrinking safe zone, 6 to 10 minute matches, spectating, replays |
 | Daily challenge | Same seed and rules for everybody on a given date |
