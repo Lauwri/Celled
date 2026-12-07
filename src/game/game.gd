@@ -34,6 +34,8 @@ var _bond_from: int = -1
 var _bond_t: float = 0.0
 var _auto_quality: bool = true
 var _hl_i: int = 0
+var _draw_ms: float = 0.0
+var _frame_ms: float = 0.0
 
 
 func _ready() -> void:
@@ -117,6 +119,9 @@ func _key(action: String) -> bool:
 func _process(delta: float) -> void:
 	if session == null:
 		return
+	_draw_ms = lerpf(_draw_ms, WorldView.draw_usec / 1000.0, 0.1)
+	WorldView.draw_usec = 0
+	_frame_ms = lerpf(_frame_ms, delta * 1000.0, 0.1)
 	session.update(delta)
 	for e in session.take_events():
 		_on_event(e)
@@ -217,6 +222,12 @@ func _process(delta: float) -> void:
 			app.finish_run()
 			return
 	view.update_view(delta)
+	if session.kind != "local":
+		# mirrored worlds are not stepped locally: fade hit flashes here
+		for o in view.visible_orgs:
+			for c in o.cells:
+				if c.flash > 0.0:
+					c.flash = maxf(c.flash - delta, 0.0)
 
 
 func _read_move(me: Organism) -> Vector2:
@@ -736,6 +747,11 @@ func _ability_fx(a: String, p: Vector2, r: float, mine: bool, lp: Vector2) -> vo
 func test_state() -> Dictionary:
 	var st: Dictionary = {"mode": session.mode_kind, "session": session.kind, "t": snappedf(session.sim.time, 0.01), "orgs": session.sim.list.size(),
 		"finished": session.is_finished(), "paused": session.paused, "quality": view.quality, "zoom": snappedf(view.zoom, 0.01)}
+	st["draw_ms"] = snappedf(_draw_ms, 0.01)
+	st["frame_ms"] = snappedf(_frame_ms, 0.01)
+	if session is LocalSession:
+		st["sim_ms"] = snappedf((session as LocalSession)._load / 1000.0, 0.01)
+		st["far_iv"] = session.sim._far_iv
 	var me: Organism = session.me()
 	st["alive"] = me != null
 	if me != null:

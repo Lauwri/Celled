@@ -63,6 +63,8 @@ static func from_save(d: Dictionary) -> LocalSession:
 
 
 func _prime() -> void:
+	if Platform.is_web() or OS.has_feature("mobile"):
+		budget_usec = 5000    # scripts run slower in WebAssembly and on phones: shed distant detail sooner
 	for o in sim.list:
 		o.ppos = o.pos
 		o.prot = o.rot

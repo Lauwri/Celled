@@ -52,7 +52,7 @@ func _spawn_point(_rec: Dictionary) -> Vector2:
 		if bid == "depths":
 			nearest *= 0.05
 		elif bid == "vents":
-			nearest *= 0.3
+			nearest *= 0.08
 		if nearest > best_d:
 			best_d = nearest
 			best = p

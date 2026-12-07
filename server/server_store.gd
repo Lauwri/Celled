@@ -65,13 +65,7 @@ func submit(board: String, key: String, pname: String, score: float, detail: Str
 
 
 static func valid_replay_id(id: String) -> bool:
-	if id.length() != 16:
-		return false
-	for i in 16:
-		var c: int = id.unicode_at(i)
-		if not ((c >= 48 and c <= 57) or (c >= 97 and c <= 102)):
-			return false
-	return true
+	return Protocol.valid_replay_id(id)
 
 
 ## Stores a replay and trims old ones. Returns the id, "" when too large or not writable.

@@ -142,7 +142,7 @@ func request_leaderboard(board: String) -> void:
 func request_replay(id: String) -> void:
 	if not _need_online():
 		return
-	if not ServerStore.valid_replay_id(id):
+	if not Protocol.valid_replay_id(id):
 		replay_received.emit(id, PackedByteArray())
 		return
 	_replay_want = id
@@ -445,7 +445,7 @@ func _on_welcome(d: Dictionary) -> void:
 		return
 	account = {"name": _s(acc, "name", "", 16), "guest": bool(acc.get("guest", true))}
 	var tok: String = _s(d, "token", "", 64)
-	if Accounts.valid_token_format(tok):
+	if Protocol.valid_token_format(tok):
 		tokens[_token_key()] = tok
 		_save_tokens()
 	var resume: bool = bool(d.get("resume", false))
@@ -469,7 +469,7 @@ func _on_welcome(d: Dictionary) -> void:
 func _on_account(d: Dictionary) -> void:
 	account = {"name": _s(d, "name", "", 16), "guest": bool(d.get("guest", true))}
 	var tok: String = _s(d, "token", "", 64)
-	if Accounts.valid_token_format(tok):
+	if Protocol.valid_token_format(tok):
 		tokens[_token_key()] = tok
 		_save_tokens()
 	account_changed.emit(account)

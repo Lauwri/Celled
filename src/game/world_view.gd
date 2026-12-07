@@ -131,8 +131,12 @@ class Painter:
 
 	func _draw() -> void:
 		if cb.is_valid():
+			var t0: int = Time.get_ticks_usec()
 			cb.call(self)
+			WorldView.draw_usec += Time.get_ticks_usec() - t0
 
+
+static var draw_usec: int = 0        # time spent in script-side drawing (profiling)
 
 var session: Session
 var cam: Vector2 = Vector2.ZERO

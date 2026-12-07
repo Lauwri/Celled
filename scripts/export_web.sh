@@ -22,6 +22,13 @@ if [ "$SKIP_GODOT" -eq 0 ]; then
 		grep -rnE "res://(server|tests|tools)/" src --include=*.gd | grep -vE "src/(main|app)\.gd" >&2
 		exit 1
 	fi
+	# ... nor use a class that only exists in the server (class_name references do not show up as paths)
+	SERVER_CLASSES="$(grep -hoE '^class_name +[A-Za-z0-9_]+' server/*.gd | awk '{print $2}' | paste -sd'|' -)"
+	if [ -n "$SERVER_CLASSES" ] && grep -rnE "(^|[^A-Za-z0-9_\"])($SERVER_CLASSES)\.(new|[a-z_]+)\(" src --include=*.gd | grep -q .; then
+		echo "error: client code under src/ uses server-only classes (excluded from the web pack):" >&2
+		grep -rnE "(^|[^A-Za-z0-9_\"])($SERVER_CLASSES)\.(new|[a-z_]+)\(" src --include=*.gd >&2
+		exit 1
+	fi
 	rm -rf build/web_raw
 	mkdir -p build/web_raw
 	echo "== importing project"

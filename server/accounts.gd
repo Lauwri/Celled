@@ -70,13 +70,7 @@ static func new_token() -> String:
 
 
 static func valid_token_format(t: String) -> bool:
-	if t.length() != 64:
-		return false
-	for i in 64:
-		var c: int = t.unicode_at(i)
-		if not ((c >= 48 and c <= 57) or (c >= 97 and c <= 102)):
-			return false
-	return true
+	return Protocol.valid_token_format(t)
 
 
 ## New guest account. Returns [record, raw token]. The raw token is only ever handed to the client.

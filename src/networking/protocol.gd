@@ -338,3 +338,25 @@ static func url_host(url: String) -> String:
 		return rest.left(close + 1) if close > 0 else rest
 	var colon: int = rest.rfind(":")
 	return rest.left(colon) if colon >= 0 else rest
+
+
+## Session tokens are 64 lower-case hex characters. Shared by client and server.
+static func valid_token_format(t: String) -> bool:
+	if t.length() != 64:
+		return false
+	for i in 64:
+		var c: int = t.unicode_at(i)
+		if not ((c >= 48 and c <= 57) or (c >= 97 and c <= 102)):
+			return false
+	return true
+
+
+## Server replay ids are 16 lower-case hex characters.
+static func valid_replay_id(id: String) -> bool:
+	if id.length() != 16:
+		return false
+	for i in 16:
+		var c: int = id.unicode_at(i)
+		if not ((c >= 48 and c <= 57) or (c >= 97 and c <= 102)):
+			return false
+	return true
