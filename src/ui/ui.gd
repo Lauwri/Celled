@@ -134,6 +134,13 @@ static func button(text: String, cb: Callable = Callable(), kind: String = "seco
 			ir.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 			ir.position = Vector2(-17, -17)
 			b.custom_minimum_size = Vector2(68, 68)
+		else:
+			# keep the label clear of the icon on narrow buttons
+			for st in ["normal", "hover", "pressed", "disabled"]:
+				var sb: StyleBox = b.get_theme_stylebox(st) if b.has_theme_stylebox_override(st) else theme().get_stylebox(st, "Button")
+				var sb2: StyleBox = sb.duplicate()
+				sb2.set_content_margin(SIDE_LEFT, 58)
+				b.add_theme_stylebox_override(st, sb2)
 	if cb.is_valid():
 		b.pressed.connect(func() -> void:
 			AudioSys.sfx("ui_click", 0.6)
@@ -261,6 +268,7 @@ static func bar(value: float, color: Color = ACCENT, height: float = 14.0) -> Pr
 	p.custom_minimum_size = Vector2(60, height)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_theme_stylebox_override("fill", box(color, 7, Color(0, 0, 0, 0), 0, 2))
+	p.add_theme_stylebox_override("background", box(Color(0.14, 0.27, 0.31, 1.0), 7, Color(0, 0, 0, 0), 0, 2))
 	return p
 
 
@@ -296,3 +304,115 @@ static func safe_insets(vp: Viewport) -> Vector4:
 static func mmss(seconds: float) -> String:
 	var s: int = int(maxf(seconds, 0.0))
 	return "%d:%02d" % [s / 60, s % 60]
+
+
+# ---- generic helpers added for the menu screens ---------------------------------------------
+
+## Section heading inside a scrolling page.
+static func section(text: String, color: Color = ACCENT) -> Label:
+	var l: Label = label(text, 28, color)
+	l.add_theme_constant_override("line_spacing", 0)
+	return l
+
+
+## Dim, wrapped explanatory text (20 px minimum).
+static func note(text: String, color: Color = DIM) -> Label:
+	return label(text, 20, color, true)
+
+
+## Wrapping horizontal flow (tabs, tags).
+static func flow(sep: int = 8) -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", sep)
+	f.add_theme_constant_override("v_separation", sep)
+	f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return f
+
+
+## Wrapping tab strip. options: Array of [value, label]. cb(value).
+static func tabs(options: Array, current: Variant, cb: Callable) -> HFlowContainer:
+	var f: HFlowContainer = flow(8)
+	var group := ButtonGroup.new()
+	for opt in options:
+		var b := Button.new()
+		b.text = str(opt[1])
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = opt[0] == current
+		b.custom_minimum_size = Vector2(88, 64)
+		b.add_theme_font_size_override("font_size", 22)
+		var val: Variant = opt[0]
+		b.pressed.connect(func() -> void: cb.call(val))
+		f.add_child(b)
+	return f
+
+
+## Puts a scroll area filling the rest of `body` and returns its content box.
+static func body_scroll(body: Control) -> VBoxContainer:
+	var sc: Array = scroll()
+	body.add_child(sc[0])
+	var content: VBoxContainer = sc[1]
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return content
+
+
+## A panel holding a vertical box; returns [panel, box].
+static func card(soft: bool = false, pad: int = 16, sep: int = 10) -> Array:
+	var p: PanelContainer = panel(soft, pad)
+	var v: VBoxContainer = vbox(sep)
+	p.add_child(v)
+	return [p, v]
+
+
+## Label + control row that wraps nicely on narrow screens (label above control).
+static func field(caption: String, control: Control) -> VBoxContainer:
+	var v: VBoxContainer = vbox(6)
+	v.add_child(label(caption, 22, DIM, true))
+	v.add_child(control)
+	return v
+
+
+## Pairs of "when" text like "3 Jan 2026" from a unix time.
+static func date_text(unix: Variant) -> String:
+	var t: int = int(unix)
+	if t <= 0:
+		return "unknown date"
+	var d: Dictionary = Time.get_datetime_dict_from_unix_time(t)
+	var months: PackedStringArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	return "%d %s %d" % [int(d["day"]), months[clampi(int(d["month"]) - 1, 0, 11)], int(d["year"])]
+
+
+## Number with thousands separators.
+static func num(v: Variant) -> String:
+	var s: String = str(int(v))
+	var neg: bool = s.begins_with("-")
+	if neg:
+		s = s.substr(1)
+	var out: String = ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if neg else "") + s + out
+
+
+## A whole-card button: returns [button, content HBox]. Children of the box ignore the mouse so the
+## button receives the tap. cb is called on press.
+static func tap_card(min_height: float, cb: Callable, toggle_mode: bool = false) -> Array:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0, min_height)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.toggle_mode = toggle_mode
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, 10)
+	b.add_child(m)
+	var h: HBoxContainer = hbox(12)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(h)
+	if cb.is_valid():
+		b.pressed.connect(func() -> void:
+			AudioSys.sfx("ui_click", 0.6)
+			cb.call())
+	return [b, h]
