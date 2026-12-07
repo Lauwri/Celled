@@ -174,7 +174,14 @@ const BRIDGE_JS: String = r"""
 		return JSON.stringify({ p: location.pathname, s: location.search, h: location.hash, b: new URL(document.baseURI).pathname, o: location.origin });
 	};
 	B.setUrl = function (path) {
-		try { history.replaceState(history.state, '', path); return true; } catch (e) { return false; }
+		try {
+			// keep unrelated query parameters (e.g. test=1); route parameters would contradict the new path
+			var q = new URLSearchParams(location.search);
+			['join', 'genome', 'challenge', 'replay', 'solo', 'play', 'reset-cache'].forEach(function (k) { q.delete(k); });
+			var qs = q.toString();
+			history.replaceState(history.state, '', path + (qs ? '?' + qs : ''));
+			return true;
+		} catch (e) { return false; }
 	};
 	B.insets = function () {
 		var s = getComputedStyle(document.documentElement);

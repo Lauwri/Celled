@@ -174,7 +174,7 @@ noscript { position: absolute; inset: 0; z-index: 30; display: flex; align-items
 	var boot = $('boot'), bar = $('bar'), barFill = bar.firstElementChild, phase = $('phase');
 	var canvas = $('canvas');
 	var BASE = document.baseURI;
-	var started = false, applying = false, reg = null;
+	var started = false, exited = false, applying = false, reg = null;
 
 	/* ------------------------------------------------------------ public hooks used by Platform / tests */
 	window.__originBoot = { phase: 'init', loaded: 0, total: 0, percent: 0, samples: [], startedAt: performance.now(), readyAt: 0, error: '' };
@@ -400,7 +400,15 @@ noscript { position: absolute; inset: 0; z-index: 30; display: flex; align-items
 				onPrint: function () { console.log.apply(console, arguments); },
 				onPrintError: function () { console.error.apply(console, arguments); },
 				onExit: function (code) {
-					if (code !== 0) { fail('exit', 'ORIGIN stopped', 'The game closed unexpectedly (exit code ' + code + '). Reload to continue.', '', { noRepair: false }); }
+					// Godot also exits quietly (code 0) when the pack cannot be opened, so any exit ends the session
+					console.log('[origin] engine exited with code ' + code);
+					exited = true;
+					var early = !started || (performance.now() - b.startedAt) < 15000;
+					if (early) {
+						fail('start', 'The game could not start', 'ORIGIN stopped while starting (exit code ' + code + '). The downloaded files may be damaged: use Repair to fetch a fresh copy.', 'engine exit code ' + code);
+					} else {
+						fail('exit', 'ORIGIN has closed', 'The game stopped (exit code ' + code + '). Reload to continue; your saved progress is kept.', '');
+					}
 				}
 			});
 		});
@@ -418,6 +426,7 @@ noscript { position: absolute; inset: 0; z-index: 30; display: flex; align-items
 		}
 		checkStorage();
 		startEngine().then(function () {
+			if (exited) { return; }
 			started = true;
 			var b = window.__originBoot;
 			b.phase = 'running'; b.readyAt = Math.round(performance.now() - b.startedAt);

@@ -15,10 +15,11 @@ function note(text) {
 }
 
 class AssertionError extends Error {}
+const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)) ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x);
 const assert = {
 	ok(cond, msg) { if (!cond) { throw new AssertionError(msg || 'expected truthy'); } },
 	equal(a, b, msg) { if (a !== b) { throw new AssertionError((msg || 'not equal') + ': expected ' + JSON.stringify(b) + ' got ' + JSON.stringify(a)); } },
-	deepEqual(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) { throw new AssertionError((msg || 'not deep equal') + ': expected ' + JSON.stringify(b) + ' got ' + JSON.stringify(a)); } },
+	deepEqual(a, b, msg) { if (canon(a) !== canon(b)) { throw new AssertionError((msg || 'not deep equal') + ': expected ' + canon(b) + ' got ' + canon(a)); } },
 	match(s, re, msg) { if (!re.test(String(s))) { throw new AssertionError((msg || 'no match') + ': ' + JSON.stringify(s) + ' !~ ' + re); } },
 	empty(list, msg) { if (list.length) { throw new AssertionError((msg || 'expected empty') + ': ' + JSON.stringify(list.slice(0, 8))); } },
 	gt(a, b, msg) { if (!(a > b)) { throw new AssertionError((msg || 'not greater') + ': ' + a + ' > ' + b); } },

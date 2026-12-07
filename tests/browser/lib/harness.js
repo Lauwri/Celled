@@ -201,7 +201,7 @@ class Game {
  * Opens the game in a fresh browser context.
  * opts: query ("test=1&..." ; "test=1" is added unless noTest), path ("/solo"), device (Playwright device name),
  *       viewport, permissions, initScript (string or function), ignoreErrors (extra regexes), waitReady (default true),
- *       context (storageState / extra newContext options), noTest.
+ *       hash ("#/join/X"), context (storageState / extra newContext options), noTest.
  */
 async function openGame(browser, baseUrl, opts) {
 	opts = opts || {};
@@ -229,7 +229,7 @@ async function openGame(browser, baseUrl, opts) {
 	});
 	const g = new Game(page, context, errors, warnings);
 	const q = opts.noTest ? (opts.query || '') : ('test=1' + (opts.query ? '&' + opts.query : ''));
-	const url = baseUrl.replace(/\/$/, '') + (opts.path || '/') + (q ? '?' + q : '');
+	const url = baseUrl.replace(/\/$/, '') + (opts.path || '/') + (q ? '?' + q : '') + (opts.hash || '');
 	g.url = url;
 	if (opts.goto !== false) {
 		await page.goto(url, { waitUntil: 'domcontentloaded' });
