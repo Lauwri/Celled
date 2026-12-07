@@ -1,0 +1,53 @@
+# syntax=docker/dockerfile:1
+# ORIGIN game server: the project run by a headless Godot (no export templates needed).
+#
+#   docker build -f deploy/Dockerfile.server -t origin-server .
+#
+# Build arguments (nothing is vendored in git; the Godot binary is downloaded while building):
+#   GODOT_VERSION   4.4.1-stable
+#   GODOT_URL       full URL of the Godot_v<version>_linux.x86_64.zip archive. Point it at a mirror or an
+#                   internal artifact store when GitHub is not reachable from the build host.
+#   GODOT_SHA512    optional: expected SHA-512 of that archive (verified when set)
+ARG GODOT_VERSION=4.4.1-stable
+ARG GODOT_URL=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip
+
+FROM debian:bookworm-slim AS godot
+ARG GODOT_URL
+ARG GODOT_SHA512=""
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip \
+ && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL --retry 3 -o /tmp/godot.zip "$GODOT_URL" \
+ && if [ -n "$GODOT_SHA512" ]; then echo "$GODOT_SHA512  /tmp/godot.zip" | sha512sum -c -; fi \
+ && unzip -q /tmp/godot.zip -d /tmp/godot \
+ && install -m 0755 "$(find /tmp/godot -maxdepth 1 -type f -name 'Godot_v*' | head -n1)" /usr/local/bin/godot \
+ && rm -rf /tmp/godot /tmp/godot.zip
+
+FROM godot AS import
+WORKDIR /app
+COPY . /app
+# build the import cache (.godot/) so that the server starts instantly and read-only
+RUN godot --headless --path /app --import 2>&1 | tail -n 20 \
+ && test -f /app/.godot/global_script_class_cache.cfg
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libfontconfig1 \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --create-home --uid 10001 --shell /usr/sbin/nologin origin \
+ && mkdir -p /data && chown origin:origin /data
+COPY --from=godot /usr/local/bin/godot /usr/local/bin/godot
+COPY --from=import --chown=origin:origin /app /app
+
+ENV HOME=/home/origin \
+    ORIGIN_ENV=production \
+    ORIGIN_DATA_DIR=/data \
+    ORIGIN_SECURE_TRANSPORT=1 \
+    ORIGIN_PORT=24565 \
+    ORIGIN_HEALTH_PORT=24566
+VOLUME ["/data"]
+EXPOSE 24565 24566
+USER origin
+WORKDIR /app
+HEALTHCHECK --interval=15s --timeout=4s --start-period=30s --retries=4 \
+  CMD curl -fsS "http://127.0.0.1:${ORIGIN_HEALTH_PORT}/health" >/dev/null || exit 1
+# exec form with a shell wrapper only for the port variables; `exec` keeps Godot as PID 1's child-free process (signals reach it)
+ENTRYPOINT ["/bin/sh", "-c", "exec godot --headless --path /app -- --server --port=${ORIGIN_PORT} --health-port=${ORIGIN_HEALTH_PORT}"]

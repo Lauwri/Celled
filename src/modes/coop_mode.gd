@@ -98,7 +98,7 @@ func _step_mode() -> void:
 	var team: Array = _team_orgs()
 	for o in team:
 		if not o.bonds.is_empty():
-			bond_time += sim.dt / float(team.size())
+			bond_time += sim.dt
 			break
 	# respawn fallen teammates while the team survives
 	for slot in players:

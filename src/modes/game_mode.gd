@@ -11,6 +11,7 @@ var finished: bool = false
 var outcome: String = ""          # "victory" | "defeat" | "time" | ""
 var winner: int = -1
 var next_bot_slot: int = 1000
+var extra_viewers: Array[Vector2] = []   # camera positions that need full detail (spectating, menu backdrop)
 
 
 static func create(p_kind: String, p_sim: Sim, p_opts: Dictionary = {}) -> GameMode:
@@ -55,6 +56,10 @@ func _spawn_for(rec: Dictionary, genome: Genome) -> Organism:
 	var o: Organism = sim.spawn_player(int(rec["slot"]), genome, _spawn_point(rec), int(rec["team"]), String(rec["name"]))
 	rec["org"] = o.id
 	rec["alive"] = true
+	# a fresh spawn cannot be hurt by (or hurt) other organisms for a few seconds
+	var grace: float = Content.b("spawn_grace", 5.0)
+	if grace > 0.0:
+		o.effects["grace"] = grace
 	if int(rec["lineage"]) >= 0:
 		o.lineage = int(rec["lineage"])
 	else:
@@ -82,10 +87,24 @@ func set_connected(slot: int, connected: bool) -> void:
 		o.brain = null
 		o.input_move = Vector2.ZERO
 	else:
-		var br := Brain.new()
-		br.setup(sim, o, Brain.kin_profile(o, false))
-		br.is_bot = true
-		o.brain = br
+		o.brain = stand_in_brain(o)
+
+
+## An AI that keeps playing a human's organism sensibly (used on disconnect and for bots).
+func stand_in_brain(o: Organism) -> Brain:
+	var pool: Array = []
+	var armed: bool = int(o.type_counts.get("offensive", 0)) > 0
+	for sid in Content.species_ids:
+		var sd: Dictionary = Content.species[sid]
+		if sd.get("bot", false) and sd["tags"].has("predator") == armed:
+			pool.append(sid)
+	var base: Dictionary = Content.species[pool[sim.rng.randi() % pool.size()]].duplicate()
+	base["biomes"] = {}
+	base["max_cells"] = maxi(int(base["max_cells"]), 10)
+	var br := Brain.new()
+	br.setup(sim, o, base)
+	br.is_bot = true
+	return br
 
 
 func announce(text: String, tone: String = "neutral", slot: int = -1) -> void:
@@ -109,6 +128,7 @@ func _update_viewers() -> void:
 			o = sim.orgs.get(int(rec["spectate"]))
 		if o != null:
 			sim.viewers.append(o.pos)
+	sim.viewers.append_array(extra_viewers)
 
 
 func _track() -> void:
@@ -155,6 +175,17 @@ func _snapshot_final(rec: Dictionary, o: Organism) -> void:
 	rec["eaten_prev"] = int(rec.get("eaten_prev", 0)) + int(o.counter("eaten"))
 	rec["score_prev"] = float(rec.get("score_prev", 0.0)) + o.score
 	rec["counters"] = _merge_counters(rec.get("counters", {}), o.counters)
+	rec["final_mutations"] = o.genome.mutations.duplicate()
+	var types: Array = rec.get("cell_types", [])
+	for t in o.type_counts:
+		if not types.has(t):
+			types.append(t)
+	rec["cell_types"] = types
+	var biomes: Array = rec.get("biomes", [])
+	for b in o.visited:
+		if not biomes.has(b):
+			biomes.append(b)
+	rec["biomes"] = biomes
 
 
 static func _merge_counters(a: Dictionary, b: Dictionary) -> Dictionary:
@@ -226,6 +257,46 @@ func results() -> Dictionary:
 			"deaths": r["deaths"], "history": r["history"]})
 	rows.sort_custom(func(a, b): return a["placement"] < b["placement"] if a["placement"] != b["placement"] else a["score"] > b["score"])
 	return {"kind": kind, "outcome": outcome, "winner": winner, "duration": snappedf(sim.time, 0.1), "seed": sim.seed, "rows": rows}
+
+
+## Everything the progression layer needs to know about one participant's run (see Profile.record_run).
+func run_summary(slot: int) -> Dictionary:
+	var rec: Dictionary = players.get(slot, {})
+	if rec.is_empty():
+		return {}
+	var o: Organism = sim.orgs.get(int(rec["org"]))
+	var counters: Dictionary = rec.get("counters", {}).duplicate()
+	var muts: Array = rec.get("final_mutations", []).duplicate()
+	var types: Array = rec.get("cell_types", []).duplicate()
+	var biomes: Array = rec.get("biomes", []).duplicate()
+	var genome_code: String = String(rec.get("genome", ""))
+	var species: String = String(rec.get("species", ""))
+	var history: Array = rec.get("history", [])
+	if o != null and o.alive and rec["alive"]:
+		counters = _merge_counters(counters, o.counters)
+		muts = o.genome.mutations.duplicate()
+		for t in o.type_counts:
+			if not types.has(t):
+				types.append(t)
+		for b in o.visited:
+			if not biomes.has(b):
+				biomes.append(b)
+		genome_code = o.genome.encode()
+		species = o.genome.species_name()
+		history = o.history
+	var humans: int = 0
+	for s in players:
+		humans += 1
+	# a run the player ends themselves (mode not finished) is "quit", never a win
+	var result: String = outcome
+	if result == "":
+		result = "quit" if not finished else ("victory" if rec["alive"] else "defeat")
+	return {"mode": kind, "outcome": result, "placement": int(rec["placement"]),
+		"participants": humans, "score": int(rec["score"]), "time_alive": float(rec["time_alive"]), "max_cells": int(rec["max_cells"]),
+		"max_stage": int(rec["max_stage"]), "mutations": muts, "cell_types": types, "biomes": biomes, "counters": counters,
+		"species": species, "genome": genome_code, "discovered": [], "difficulty": sim.difficulty,
+		"permadeath": bool(opts.get("permadeath", false)), "history": history.duplicate(true), "name": String(rec["name"]),
+		"kills": int(rec["kills"]), "deaths": int(rec["deaths"]), "duration": sim.time}
 
 
 func to_dict() -> Dictionary:

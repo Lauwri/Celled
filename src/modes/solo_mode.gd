@@ -30,7 +30,19 @@ func _spawn_point(_rec: Dictionary) -> Vector2:
 
 
 func add_player(slot: int, pname: String, genome: Genome = null) -> Organism:
+	# continuing a stored lineage: start as a spore that carries the genome and regrows as it feeds
+	var body: Array = []
+	if genome != null and bool(opts.get("start_spore", false)):
+		genome = genome.copy()
+		body = genome.cells.duplicate(true)
+		genome.cells = [[0, 0, "core"]]
 	var o: Organism = super.add_player(slot, pname, genome)
+	if not body.is_empty():
+		o.genome.cells = body
+		for bc in body:
+			var hx := Vector2i(int(bc[0]), int(bc[1]))
+			if hx != Vector2i.ZERO:
+				o.missing[hx] = 0.0
 	if opts.has("challenge"):
 		for m in opts["challenge"].get("start_mutations", []):
 			Evolution.grant(o, m)
@@ -98,7 +110,7 @@ func _step_mode() -> void:
 			for sid in Content.species_ids:
 				var sd: Dictionary = Content.species[sid]
 				if sd["tags"].has("predator") or sd["tags"].has("parasite"):
-					sim.eco.targets[sid] = int(round(float(sd["pop"]) * sim.eco.scale_pop * float(sim.diff["predator_pop"]) * threat))
+					_apply_threat(sid, sd)
 	if opts.has("challenge"):
 		var limit: float = float(opts["challenge"].get("time_limit", 300.0))
 		if sim.time >= limit and not finished:
@@ -181,4 +193,18 @@ func load_dict(d: Dictionary) -> void:
 	for k in d.get("discovered", []):
 		discovered[k] = true
 	threat = float(d.get("threat", 1.0))
+	if threat > 1.0:
+		for sid in Content.species_ids:
+			var sd: Dictionary = Content.species[sid]
+			if sd["tags"].has("predator") or sd["tags"].has("parasite"):
+				_apply_threat(sid, sd)
 	respawns = int(d.get("respawns", 0))
+
+
+## Hunter numbers for the current threat level. The opening calm scales this figure down while it lasts.
+func _apply_threat(sid: String, sd: Dictionary) -> void:
+	var n: int = int(round(float(sd["pop"]) * sim.eco.scale_pop * float(sim.diff["predator_pop"]) * threat))
+	if sim.eco.ramp_full.has(sid):
+		sim.eco.ramp_full[sid] = n
+	else:
+		sim.eco.targets[sid] = n

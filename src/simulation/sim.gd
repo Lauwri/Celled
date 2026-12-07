@@ -224,6 +224,43 @@ func step() -> void:
 	perf["misc"] += t4 - t3
 
 
+## Effective swimming speed right now. Pure: shared by the authoritative step and client prediction.
+static func speed_of(o: Organism, env: Dictionary) -> float:
+	var st: Dictionary = o.stats
+	var eff: Dictionary = o.effects
+	var bal: Dictionary = Content.balance
+	var sp: float = st["speed"]
+	if eff.has("stun"):
+		return 0.0
+	if eff.has("burst"):
+		sp *= float(Content.abilities["burst"]["speed_mul"])
+	if eff.has("camo"):
+		sp *= float(Content.abilities["camouflage"]["speed_mul"])
+	if eff.has("slow"):
+		sp *= 0.55
+	if o.starving:
+		sp *= 0.65
+	if float(env["temp"]) < float(bal["temp_ok_low"]) - float(st["cold_tol"]):
+		sp *= 0.78
+	if float(env["oxygen"]) < float(bal["oxygen_ok"]) and not o.flags.has("anaerobic"):
+		sp *= 0.85
+	return sp
+
+
+## One step of free-swimming motion. Pure apart from `o`: shared with client prediction.
+static func integrate_motion(o: Organism, mv: Vector2, sp: float, cur: Vector2, d: float, world: float) -> void:
+	var st: Dictionary = o.stats
+	if mv.length_squared() > 1.0:
+		mv = mv.normalized()
+	o.vel += (mv * sp - o.vel) * minf(1.0, float(st["accel_f"]) * d)
+	o.pos += (o.vel + cur * (1.0 - float(st["current_grip"])) + o.push) * d
+	o.push *= maxf(0.0, 1.0 - 3.5 * d)
+	if mv.length_squared() > 0.01 and sp > 0.0:
+		o.rot = rotate_toward(o.rot, mv.angle(), float(st["turn_f"]) * d)
+	o.pos.x = clampf(o.pos.x, o.radius, world - o.radius)
+	o.pos.y = clampf(o.pos.y, o.radius, world - o.radius)
+
+
 func _step_org(o: Organism, d: float, near: bool) -> void:
 	var st: Dictionary = o.stats
 	var bal: Dictionary = Content.balance
@@ -266,25 +303,14 @@ func _step_org(o: Organism, d: float, near: bool) -> void:
 		mv = mv.normalized()
 	if eff.has("stun"):
 		mv = Vector2.ZERO
-	var sp: float = st["speed"]
-	if eff.has("burst"):
-		sp *= float(Content.abilities["burst"]["speed_mul"])
 	if eff.has("camo"):
-		sp *= float(Content.abilities["camouflage"]["speed_mul"])
 		o.energy -= float(Content.abilities["camouflage"]["drain"]) * d
 		if o.energy <= 0.5:
 			eff.erase("camo")
-	if eff.has("slow"):
-		sp *= 0.55
-	if o.starving:
-		sp *= 0.65
+	var sp: float = speed_of(o, env)
 	var temp: float = env["temp"]
 	var cold: bool = temp < float(bal["temp_ok_low"]) - float(st["cold_tol"])
-	if cold:
-		sp *= 0.78
 	var low_oxy: bool = float(env["oxygen"]) < float(bal["oxygen_ok"]) and not o.flags.has("anaerobic")
-	if low_oxy:
-		sp *= 0.85
 	var prev_vel: Vector2 = o.vel
 	if o.attach_to >= 0:
 		var host: Organism = orgs.get(o.attach_to)
@@ -295,12 +321,8 @@ func _step_org(o: Organism, d: float, near: bool) -> void:
 			o.vel = host.vel
 			Combat.parasite_drain(self, o, host, d)
 	else:
-		o.vel += (mv * sp - o.vel) * minf(1.0, float(st["accel_f"]) * d)
-		var cur: Vector2 = env["cur"]
-		o.pos += (o.vel + cur * (1.0 - float(st["current_grip"])) + o.push) * d
-		o.push *= maxf(0.0, 1.0 - 3.5 * d)
+		integrate_motion(o, mv, sp, env["cur"], d, size)
 		if mv.length_squared() > 0.01:
-			o.rot = rotate_toward(o.rot, mv.angle(), float(st["turn_f"]) * d)
 			o.energy -= float(st["move_cost_f"]) * mv.length_squared() * (2.2 if eff.has("burst") else 1.0) * d
 	o.pos.x = clampf(o.pos.x, o.radius, size - o.radius)
 	o.pos.y = clampf(o.pos.y, o.radius, size - o.radius)
@@ -384,7 +406,7 @@ func _step_org(o: Organism, d: float, near: bool) -> void:
 		var sd: float = d * 2.0 if not near else dt * 6.0
 		_regen(o, sd)
 		Infection.step_org(self, o, sd)
-		if o.offers.is_empty() and o.dna >= Content.b("evo_base") and Evolution.update_offers(o, rng) and o.owner >= 0:
+		if Evolution.update_offers(o) and o.owner >= 0:
 			emit("offer", {"id": o.id})
 
 
@@ -731,7 +753,7 @@ func _detach_group(o: Organism, g: Array, from_damage: bool) -> Organism:
 	f.energy = 1e9
 	f.recalc()
 	var share: float = float(g.size()) / float(g.size() + o.cells.size())
-	f.energy = minf(o.energy * share + 10.0, float(f.stats["energy_cap"]))
+	f.energy = minf(o.energy * share, float(f.stats["energy_cap"]))
 	f.biomass = minf(o.biomass * share, float(f.stats["biomass_cap"]))
 	o.energy *= 1.0 - share
 	o.biomass *= 1.0 - share
@@ -783,7 +805,7 @@ func kill(o: Organism) -> void:
 		if b != null:
 			b.bonds.erase(o.id)
 	o.bonds = []
-	emit("die", {"id": o.id, "x": o.pos.x, "y": o.pos.y, "by": killer.id if killer != null else -1, "owner": o.owner,
+	emit("die", {"id": o.id, "x": o.pos.x, "y": o.pos.y, "by": killer.id if killer != null else -1, "owner": o.owner, "cause": o.last_hit_kind,
 		"boss": o.boss_id, "cells": o.cells.size(), "name": o.name, "species": o.species,
 		"big": killer != null and float(o.stats["mass"]) > float(killer.stats["mass"]) * 1.8})
 
@@ -927,8 +949,10 @@ func req_reproduce(id: int) -> String:
 	child.recalc()
 	for c in child.cells:
 		c.hp = c.max_hp
-	child.energy = float(child.stats["energy_cap"]) * 0.7
-	child.biomass = minf(8.0, float(child.stats["biomass_cap"]))
+	var gift: float = minf(float(child.stats["energy_cap"]) * 0.7, o.energy * 0.45)
+	o.energy -= gift
+	child.energy = gift
+	child.biomass = 0.0
 	child.update_world()
 	child.brain = Brain.for_fragment(self, child, o)
 	add_organism(child)
@@ -1005,6 +1029,8 @@ func req_transfer(from_id: int, to_id: int, kind: String, amount: float) -> Stri
 		return "bad amount"
 	if a.pos.distance_to(b.pos) > a.radius + b.radius + 120.0 and not a.bonds.has(b.id):
 		return "too far away"
+	if hostile(a, b):
+		return "target is not an ally"
 	var eff: float = 0.75 + 0.25 * minf(float(a.stats["share"]) + float(b.stats["share"]), 1.0)
 	if kind == "energy":
 		var amt: float = minf(amount, a.energy - 5.0)

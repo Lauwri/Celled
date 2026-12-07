@@ -24,7 +24,10 @@ static func run(mode: String, seed_v: int, seconds: float, o: Dictionary = {}) -
 	if o.has("organisms"):
 		cfg["organisms"] = int(o["organisms"])
 	sim.setup(mode, seed_v, cfg)
-	var gm: GameMode = GameMode.create(mode, sim, {"bots": int(o.get("bots", "-1")), "headless": true})
+	var bots: int = int(o.get("bots", "-1"))
+	if mode == "deathmatch" and bots < 0:
+		bots = int(Content.balance["deathmatch"]["participants"])
+	var gm: GameMode = GameMode.create(mode, sim, {"bots": bots, "headless": true})
 	var problems: Array = []
 	var ticks: int = int(seconds / sim.dt)
 	var t0: int = Time.get_ticks_msec()
@@ -35,11 +38,16 @@ static func run(mode: String, seed_v: int, seconds: float, o: Dictionary = {}) -
 	var series: Array = []
 	var mem0: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
 	var event_counts: Dictionary = {}
+	var deaths: Array = []   # deaths of participant-owned organisms: when, why, where
 	for i in ticks:
 		sim.step()
 		gm.step()
 		for e in sim.drain_events():
 			event_counts[e["k"]] = int(event_counts.get(e["k"], 0)) + 1
+			if e["k"] == "die" and int(e.get("owner", -1)) >= 0 and deaths.size() < 200:
+				var by_org: Organism = sim.orgs.get(int(e.get("by", -1)))
+				deaths.append({"t": snappedf(sim.time, 0.1), "slot": int(e["owner"]), "cause": String(e.get("cause", "")),
+					"by": (by_org.species if by_org.species != "" else "player") if by_org != null else "", "biome": sim.map.biome_at(Vector2(e["x"], e["y"]))})
 		max_orgs = maxi(max_orgs, sim.list.size())
 		max_food = maxi(max_food, sim.food.count)
 		max_tick_usec = maxi(max_tick_usec, sim.perf_usec)
@@ -68,7 +76,7 @@ static func run(mode: String, seed_v: int, seconds: float, o: Dictionary = {}) -
 		"max_orgs": max_orgs, "max_food": max_food, "final_orgs": sim.list.size(), "final_food": sim.food.count,
 		"species": species, "stages": stages, "max_cells": cells_max, "max_mutations": muts_max, "events": event_counts,
 		"mem_growth_kb": (int(Performance.get_monitor(Performance.MEMORY_STATIC)) - mem0) / 1024, "series": series,
-		"result": gm.results() if gm.finished else {}, "problems": problems, "perf": sim.perf,
+		"result": gm.results() if gm.finished else {}, "problems": problems, "perf": sim.perf, "deaths": deaths,
 	}
 
 

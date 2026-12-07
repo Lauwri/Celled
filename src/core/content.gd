@@ -8,6 +8,7 @@ static var cells: Dictionary = {}
 static var cell_ids: Array = []
 static var mutations: Dictionary = {}
 static var mutation_ids: Array = []
+static var mutation_cats: Array = []   # branches of the DNA tree, in display order
 static var abilities: Dictionary = {}
 static var viruses: Dictionary = {}
 static var virus_ids: Array = []
@@ -34,7 +35,9 @@ static func ensure() -> void:
 	loaded = true
 	balance = load_json("res://data/balance.json")
 	_index(load_json("res://data/cells.json").get("cells", []), cells, cell_ids)
-	_index(load_json("res://data/mutations.json").get("mutations", []), mutations, mutation_ids)
+	var mut_file: Dictionary = load_json("res://data/mutations.json")
+	_index(mut_file.get("mutations", []), mutations, mutation_ids)
+	mutation_cats = mut_file.get("categories", [])
 	_index(load_json("res://data/abilities.json").get("abilities", []), abilities, [])
 	_index(load_json("res://data/viruses.json").get("viruses", []), viruses, virus_ids)
 	biome_cfg = load_json("res://data/biomes.json")
@@ -113,6 +116,26 @@ static func validate() -> Array:
 				errs.append("mutation %s cell_mods unknown cell %s" % [id, ct])
 		if m["mods"].is_empty() and m["cell_mods"].is_empty() and m["flags"].is_empty() and m["ability"] == "":
 			errs.append("mutation %s has no gameplay effect" % id)
+		# the DNA tree: at most one parent, in the same branch, and no cycles
+		if not mutation_cats.has(m.get("cat", "")):
+			errs.append("mutation %s is in unknown branch %s" % [id, m.get("cat", "")])
+		if m["requires"].size() > 1 or not m["requires_any"].is_empty():
+			errs.append("mutation %s must have a single parent on the DNA tree" % id)
+		elif m["requires"].size() == 1 and mutations.has(m["requires"][0]):
+			var par: Dictionary = mutations[m["requires"][0]]
+			if par.get("cat", "") != m.get("cat", ""):
+				errs.append("mutation %s has a parent in another branch" % id)
+			if par.get("rarity", "") == "viral":
+				errs.append("mutation %s hangs under a viral mutation" % id)
+			var seen: Dictionary = {id: true}
+			var cur: String = String(m["requires"][0])
+			while cur != "":
+				if seen.has(cur):
+					errs.append("mutation %s is part of a cycle on the DNA tree" % id)
+					break
+				seen[cur] = true
+				var req: Array = mutations.get(cur, {}).get("requires", [])
+				cur = String(req[0]) if not req.is_empty() else ""
 	for id in cell_ids:
 		for r in cells[id].get("requires_any", []):
 			if not mutations.has(r):

@@ -1,0 +1,67 @@
+# Shared site definition for ORIGIN (imported by Caddyfile and Caddyfile.dev).
+#   import origin_site <connect-src extra>
+# Static web build in /srv/web (see deploy/Dockerfile.web), WebSocket game server and health endpoint behind the proxy.
+# The web build needs no cross-origin isolation: no COOP / COEP headers are set (and none must be).
+
+(origin_site) {
+	root * {$ORIGIN_WEB_ROOT:/srv/web}
+
+	# ---- realtime and health: never cached, never served from disk
+	@ws path /ws /ws/*
+	handle @ws {
+		reverse_proxy {$ORIGIN_SERVER_UPSTREAM:server:24565} {
+			header_up X-Forwarded-Proto {scheme}
+			lb_try_duration 3s
+		}
+	}
+	handle /health {
+		reverse_proxy {$ORIGIN_HEALTH_UPSTREAM:server:24566} {
+			lb_try_duration 2s
+		}
+	}
+
+	# ---- security headers (CSP: wasm-unsafe-eval for Godot's WebAssembly; unsafe-inline because the shell is one self-contained file)
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: {args[0]}; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+		-Server
+	}
+
+	# ---- static files
+	handle {
+		# deep links: every route path is the same single-page shell
+		@routes path /play /play/ /solo /solo/ /join/* /genome/* /challenge/* /replay/*
+		rewrite @routes /index.html
+
+		# versioned engine files (engine.<hash>.*, game.<hash>.pck) never change: cache for a year
+		@immutable path_regexp immutable ^/(engine|game)\.[0-9a-f]+\.
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+		# entry points that must always be revalidated so that updates are noticed
+		# (header matchers run before the rewrite above, so the route paths are listed here too)
+		@nocache path / /index.html /sw.js /config.js /manifest.webmanifest /build-manifest.json /play /play/ /solo /solo/ /join/* /genome/* /challenge/* /replay/*
+		header @nocache Cache-Control "no-cache"
+		header /sw.js Service-Worker-Allowed "/"
+
+		# everything else (icons): one day
+		header /icons/* Cache-Control "public, max-age=86400"
+
+		@manifest path /manifest.webmanifest
+		header @manifest Content-Type "application/manifest+json"
+
+		# precompressed .br / .gz files written by scripts/export_web.sh are negotiated per request
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	# dynamic responses (json, health) are compressed on the fly; precompressed assets are untouched
+	encode zstd gzip
+
+	log {
+		output stdout
+		format console
+	}
+}

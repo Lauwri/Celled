@@ -1,0 +1,10 @@
+.git
+.github
+build
+.godot
+export
+docs
+tests
+*.md
+.env
+.env.*

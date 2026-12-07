@@ -24,6 +24,11 @@ var wish: Array = []
 var max_cells: int = 6
 var skill: float = 1.0
 var hold_t: float = 0.0
+var chase_id: int = -1           # the prey currently being run down
+var chase_t: float = 0.0         # seconds spent on it without landing a hit
+var bored_of: int = -1           # prey that got away: ignored until bored_until
+var bored_until: float = 0.0
+var winded_until: float = 0.0    # after a failed chase the hunter catches its breath before hunting anything
 
 
 func setup(sim: Sim, o: Organism, sd: Dictionary) -> void:
@@ -158,7 +163,7 @@ func think(sim: Sim, o: Organism) -> void:
 				threat = t
 		# --- prey assessment
 		if aggr > 0.05 and can_fight or float(t.stats["mass"]) < float(st["mass"]) * Content.b("engulf_mass_ratio"):
-			if not t.is_boss and (diet.has("meat") or is_bot):
+			if not t.is_boss and (diet.has("meat") or is_bot) and not (t.id == bored_of and sim.time < bored_until):
 				var v: float = clampf(1.3 - t_power / (my_power * 1.15 + 0.3), 0.0, 1.3) * (0.4 + 0.6 * prox)
 				if t.hp_cache < 0.5:
 					v *= 1.3
@@ -204,6 +209,8 @@ func think(sim: Sim, o: Organism) -> void:
 	if threat != null and threat_d > 0.0 and sim.time - o.last_hit_t < 1.5 and not can_fight:
 		u_flee = maxf(u_flee, 0.9)
 	var u_hunt: float = aggr * float(sim.diff["aggression"]) * prey_v * (1.25 - 0.5 * e_frac)
+	if sim.time < winded_until:
+		u_hunt = 0.0
 	var u_feed: float = (1.15 - 0.6 * e_frac) * food_score
 	if is_bot:
 		u_feed = maxf(u_feed, 0.5 * food_score)
@@ -211,6 +218,8 @@ func think(sim: Sim, o: Organism) -> void:
 	var pref: float = float(prof.get("biomes", {}).get(o.biome, 1.0 if prof.get("biomes", {}).is_empty() else 0.0))
 	if pref <= 0.0 and not is_bot:
 		u_env = maxf(u_env, 0.55)
+	if is_bot and o.stress > 0.2:
+		u_env = maxf(u_env, 1.3)   # match bots treat lethal water (heat, toxins, a dying habitat) as the first priority
 	var u_lure: float = 0.5 * curiosity if threat != null and threat_d < 0.0 else 0.0
 	var u_host: float = 0.9 if host != null and Combat.ready(o, "latch") else 0.0
 	var u_friend: float = 0.6 if friend != null else 0.0
@@ -226,6 +235,30 @@ func think(sim: Sim, o: Organism) -> void:
 			best = pair[0]
 	if tags.has("ambush") and best == "wander" and prey == null:
 		best = "lurk"
+	if best == "hunt" and not o.is_boss:
+		# a hunter that cannot close the distance tires and lets its prey go; small prey is worth less effort
+		if prey.id != chase_id:
+			chase_id = prey.id
+			chase_t = 0.0
+		elif sim.time - prey.last_hit_t < 1.0 and prey.last_hit_by == o.id:
+			chase_t = 0.0
+		else:
+			chase_t += interval
+		var worth: float = clampf(float(prey.stats["mass"]) / maxf(float(st["mass"]), 0.5), 0.0, 1.0)
+		var patience: float = (Content.b("chase_patience", 3.0) + Content.b("chase_patience_size", 6.0) * worth) * float(sim.diff["aggression"])
+		if is_bot:
+			patience *= 2.0
+		if chase_t > patience:
+			bored_of = prey.id
+			bored_until = sim.time + Content.b("chase_rest", 9.0)
+			winded_until = sim.time + Content.b("chase_winded", 4.0)
+			chase_id = -1
+			chase_t = 0.0
+			best = "feed" if food_pos != Vector2.INF else "wander"
+			wander = (o.pos - prey.pos).angle()
+	elif best != "hunt":
+		chase_id = -1
+		chase_t = 0.0
 	state = best
 	var mv := Vector2.ZERO
 	var use_p: float = float(sim.diff["ability_use"])
@@ -382,20 +415,19 @@ func _escape_dir(sim: Sim, o: Organism) -> Vector2:
 
 ## Evolution decisions: choose mutations, grow the body plan, reproduce.
 func _grow(sim: Sim, o: Organism) -> void:
+	Evolution.update_offers(o)
 	if not o.offers.is_empty():
 		var pick: String = ""
+		# work down the wish list: a wished trait deeper in the DNA tree is reached through its parents
 		for w in wish:
-			if o.offers.has(w) and o.dna >= Evolution.cost(o, w) and o.biomass >= float(Content.mutations[w]["biomass"]):
-				pick = w
+			var step: String = Evolution.step_toward(o, w)
+			if step != "" and o.offers.has(step):
+				pick = step
 				break
 		if pick == "":
-			var afford: Array = []
-			for m in o.offers:
-				if o.dna >= Evolution.cost(o, m) and o.biomass >= float(Content.mutations[m]["biomass"]):
-					afford.append(m)
-			# take an off-plan mutation only when sitting on plenty of DNA
-			if not afford.is_empty() and (wish.is_empty() or o.dna > Evolution.threshold(o) * 1.6):
-				pick = afford[sim.rng.randi() % afford.size()]
+			# take an off-plan trait only when sitting on plenty of DNA
+			if wish.is_empty() or o.dna > Evolution.threshold(o) * 1.6:
+				pick = o.offers[sim.rng.randi() % o.offers.size()]
 		if pick != "":
 			sim.req_evolve(o.id, pick)
 	if o.cells.size() < mini(max_cells, Evolution.max_cells(o)) and o.div_cd <= 0.0 and not o.starving:

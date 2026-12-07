@@ -15,6 +15,8 @@ var pos: Vector2 = Vector2.ZERO
 var vel: Vector2 = Vector2.ZERO
 var push: Vector2 = Vector2.ZERO   # decaying impulse velocity (dashes, knockback)
 var rot: float = 0.0
+var ppos: Vector2 = Vector2.ZERO   # previous-tick transform, for render interpolation
+var prot: float = 0.0
 var radius: float = 16.0
 
 var biomass: float = 0.0
@@ -27,7 +29,11 @@ var all_abilities: Array = []  # every active ability granted by the genome
 var abilities: Array = []      # equipped (max 3)
 var cooldowns: Dictionary = {}
 var effects: Dictionary = {}   # status -> seconds remaining
-var offers: Array = []         # pending mutation choices
+var offers: Array = []         # traits on the DNA tree that can be unlocked right now (derived, see Evolution)
+var evo_dirty: bool = true     # the caches below are stale: mutations or cell count changed
+var evo_avail: Array = []      # traits whose requirements are met, DNA aside
+var evo_next: float = INF      # price of the cheapest of them
+var evo_dna: float = -1.0      # DNA when `offers` was last derived
 var immune_memory: Array = []
 var counters: Dictionary = {}
 var history: Array = []        # evolution timeline entries {t, k, id}
@@ -53,6 +59,7 @@ var attach_to: int = -1        # host organism id when latched as a parasite
 var attach_off: Vector2 = Vector2.ZERO
 var last_hit_by: int = -1
 var last_hit_t: float = -100.0
+var last_hit_kind: String = ""     # kind of the most recent damage (bite, toxin, virus, starve, heat, env ...)
 var div_cd: float = 0.0
 var repro_cd: float = 0.0
 var struct_ver: int = 0
@@ -70,6 +77,7 @@ static func create(p_id: int, p_genome: Genome, p_pos: Vector2) -> Organism:
 	o.id = p_id
 	o.genome = p_genome
 	o.pos = p_pos
+	o.ppos = p_pos
 	o.lineage = p_id
 	for c in p_genome.cells:
 		o._make_cell(Vector2i(int(c[0]), int(c[1])), String(c[2]))
@@ -242,6 +250,7 @@ func effect(e: String) -> float:
 
 ## Recomputes every derived characteristic from cells + genome. Call after any structural change.
 func recalc() -> void:
+	evo_dirty = true
 	var bal: Dictionary = Content.balance
 	var st: Dictionary = bal["base_stats"].duplicate()
 	var cs: Dictionary = {}
@@ -297,6 +306,10 @@ func recalc() -> void:
 	st["mass"] = mass
 	var eff_mass: float = 1.0 + maxf(mass - 1.0, 0.0) * (1.0 - clampf(float(st.get("mass_relief", 0.0)), 0.0, 0.6))
 	st["speed"] = float(st["thrust"]) * float(st["thrust_scale"]) / pow(eff_mass, float(bal["mass_speed_exp"])) * float(st["speed_scale"])
+	# small unarmed organisms are nimble: a young cell can outrun what it cannot yet fight
+	var nimble_cells: float = float(bal.get("nimble_cells", 4.0))
+	if not is_boss and float(cells.size()) < nimble_cells and nimble_cells > 1.0 and int(type_counts.get("offensive", 0)) == 0:
+		st["speed"] = float(st["speed"]) * (1.0 + float(bal.get("nimble_bonus", 0.0)) * (nimble_cells - float(cells.size())) / (nimble_cells - 1.0))
 	st["accel_f"] = float(st["accel"]) * float(st["accel_scale"])
 	st["turn_f"] = float(st["turn"]) * float(st["turn_scale"]) / pow(mass, 0.3)
 	st["upkeep"] = upkeep * float(st["upkeep_scale"])
@@ -306,7 +319,7 @@ func recalc() -> void:
 	st["move_cost_f"] = (float(bal["move_cost"]) + float(st.get("move_cost_add", 0.0))) * pow(mass, float(bal["move_cost_mass_exp"]))
 	st["cell_contact"] = float(Content.cells["offensive"]["stats"]["contact_dmg"]) * spec * float(st["contact_scale"])
 	st["photo"] = float(st.get("photo", 0.0)) * (1.0 + float(st.get("photo_scale", 0.0)))
-	for k in ["chemo", "absorb", "bite", "thorns", "poison", "armor_pierce", "crush", "lure", "ram_res", "current_grip", "dark_sense", "light_sense", "local_regen", "engulf", "fertility", "core_contact", "stun_touch", "starve_res", "share", "cold_tol", "regrow_scale", "div_cd_scale", "offer_bonus", "self_armor"]:
+	for k in ["chemo", "absorb", "bite", "thorns", "poison", "armor_pierce", "crush", "lure", "ram_res", "current_grip", "dark_sense", "light_sense", "local_regen", "engulf", "fertility", "core_contact", "stun_touch", "starve_res", "share", "cold_tol", "regrow_scale", "div_cd_scale", "evo_discount", "self_armor"]:
 		if not st.has(k):
 			st[k] = 0.0
 	stats = st
@@ -386,7 +399,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "owner": owner, "species": species, "name": name, "genome": genome.to_dict(), "cells": cl, "ncid": next_cell_id,
 		"px": pos.x, "py": pos.y, "vx": vel.x, "vy": vel.y, "rot": rot, "biomass": biomass, "energy": energy, "dna": dna,
-		"cd": cooldowns.duplicate(), "fx": effects.duplicate(), "offers": offers.duplicate(), "imm": immune_memory.duplicate(),
+		"cd": cooldowns.duplicate(), "fx": effects.duplicate(), "imm": immune_memory.duplicate(),
 		"counters": counters.duplicate(), "history": history.duplicate(true), "visited": visited.duplicate(), "missing": miss,
 		"age": age, "max_stage": max_stage, "lineage": lineage, "parent": parent_id, "gen": generation, "team": team,
 		"boss": boss_id, "bonds": bonds.duplicate(), "attach": attach_to, "ax": attach_off.x, "ay": attach_off.y,
@@ -430,7 +443,6 @@ static func from_dict(d: Dictionary) -> Organism:
 	o.dna = maxf(float(d.get("dna", 0.0)), 0.0)
 	o.cooldowns = d.get("cd", {}).duplicate()
 	o.effects = d.get("fx", {}).duplicate()
-	o.offers = d.get("offers", []).duplicate()
 	o.immune_memory = d.get("imm", []).duplicate()
 	o.counters = d.get("counters", {}).duplicate()
 	o.history = d.get("history", []).duplicate(true)

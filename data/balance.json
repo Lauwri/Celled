@@ -3,7 +3,7 @@
   "tick_rate": 30,
   "hex_spacing": 24.0,
   "base_stats": {
-    "thrust": 96.0, "accel": 4.0, "turn": 5.0, "digest": 0.7, "scavenge": 0.45,
+    "thrust": 104.0, "accel": 6.5, "turn": 6.0, "digest": 0.7, "scavenge": 0.45,
     "eat_range": 5.0, "sense": 300.0, "energy_cap": 0.0, "biomass_cap": 0.0,
     "regen": 0.25, "heat_tol": 0.0, "toxin_res": 0.0, "immunity": 0.05, "armor": 0.0,
     "max_cells": 24.0, "div_cost": 1.0, "dna_gain": 1.0, "upkeep_scale": 1.0, "speed_scale": 1.0,
@@ -26,11 +26,18 @@
   "biomass_to_energy": 2.5,
   "overflow_to_biomass": 0.3,
   "starve_dps": 2.5,
+  "spawn_grace": 5.0,
+  "nimble_cells": 6.0,
+  "nimble_bonus": 0.45,
+  "chase_patience": 3.0,
+  "chase_patience_size": 4.0,
+  "chase_rest": 9.0,
+  "chase_winded": 5.0,
+  "opening_calm_start": 0.35,
+  "opening_calm_time": 180.0,
   "evo_base": 10.0,
   "evo_growth": 0.35,
   "evo_growth2": 0.06,
-  "evo_offer_count": 3,
-  "rarity_weight": { "common": 1.0, "uncommon": 0.55, "rare": 0.22, "viral": 0.0 },
   "div_cost_growth": 0.07,
   "div_cooldown": 2.5,
   "hard_max_cells": 48,
@@ -89,7 +96,7 @@
     "deathmatch": { "size": 4200, "organisms": 50, "bosses": false },
     "sandbox": { "size": 2400, "organisms": 18, "bosses": false }
   },
-  "deathmatch": { "participants": 20, "max_participants": 40, "duration": 480.0, "collapse_start": 90.0, "collapse_interval": 85.0 },
+  "deathmatch": { "participants": 20, "max_participants": 40, "duration": 480.0, "collapse_start": 90.0, "collapse_interval": 100.0 },
   "coop": { "max_players": 4, "boss_first": 150.0, "boss_interval": 240.0, "duration": 900.0 },
   "xp": { "per_second": 0.2, "per_kill": 6.0, "per_mutation": 5.0, "per_stage": 20.0, "win": 80.0, "level_base": 120.0, "level_growth": 1.25 }
 }

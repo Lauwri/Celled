@@ -6,6 +6,7 @@ extends Node
 ##   --simulate        headless ecosystem / match simulation tool
 ##   --bot             headless network bot client (integration testing)
 ##   --shots           scripted screenshot capture (needs a display)
+##   --client          force the game client even without a display (smoke tests)
 
 
 func _ready() -> void:
@@ -13,7 +14,7 @@ func _ready() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var opts: Dictionary = parse_args(args)
 	var script_path: String = "res://src/app.gd"
-	if opts.has("server") or DisplayServer.get_name() == "headless" and not (opts.has("tests") or opts.has("simulate") or opts.has("bot")):
+	if opts.has("server") or DisplayServer.get_name() == "headless" and not (opts.has("tests") or opts.has("simulate") or opts.has("bot") or opts.has("client")):
 		script_path = "res://server/server_main.gd"
 	if opts.has("tests"):
 		script_path = "res://tests/test_runner.gd"
