@@ -1,0 +1,50 @@
+# ORIGIN local development: no TLS, no domain. Serves the web build from build/web (run scripts/export_web.sh first)
+# and starts the game server in a container.
+#   docker compose -f deploy/docker-compose.dev.yml up --build
+#   open http://localhost:8080   (WebSocket: ws://localhost:8080/ws, health: http://localhost:8080/health)
+name: origin-dev
+
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.server
+      args:
+        GODOT_VERSION: ${GODOT_VERSION:-4.4.1-stable}
+        GODOT_URL: ${GODOT_URL:-https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip}
+        GODOT_SHA512: ${GODOT_SHA512:-}
+    image: origin-server:dev
+    environment:
+      ORIGIN_ENV: development
+      ORIGIN_SECURE_TRANSPORT: "0"
+      ORIGIN_DATA_DIR: /data
+      ORIGIN_MAX_CLIENTS: ${ORIGIN_MAX_CLIENTS:-50}
+      ORIGIN_MAX_MATCHES: ${ORIGIN_MAX_MATCHES:-5}
+    volumes:
+      - origin-dev-data:/data
+    ports:
+      - "127.0.0.1:${ORIGIN_PORT:-24565}:24565"
+      - "127.0.0.1:${ORIGIN_HEALTH_PORT:-24566}:24566"
+
+  caddy:
+    image: caddy:2-alpine
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.dev", "--adapter", "caddyfile"]
+    depends_on:
+      - server
+    environment:
+      ORIGIN_SERVER_UPSTREAM: server:24565
+      ORIGIN_HEALTH_UPSTREAM: server:24566
+      ORIGIN_DEV_PORT: "8080"
+      ORIGIN_DEV_TLS_PORT: "8443"
+    ports:
+      - "${ORIGIN_DEV_PORT:-8080}:8080"
+      - "${ORIGIN_DEV_TLS_PORT:-8443}:8443"
+    volumes:
+      - ./Caddyfile.dev:/etc/caddy/Caddyfile.dev:ro
+      - ./origin-site.caddy:/etc/caddy/origin-site.caddy:ro
+      - ../build/web:/srv/web:ro
+      - caddy-dev-data:/data
+
+volumes:
+  origin-dev-data:
+  caddy-dev-data:

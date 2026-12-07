@@ -1,0 +1,52 @@
+# syntax=docker/dockerfile:1
+# ORIGIN web client: exports the Godot web build (single-threaded, Compatibility renderer), then serves it with Caddy.
+#
+#   docker build -f deploy/Dockerfile.web -t origin-web .
+#
+# Build arguments (nothing is vendored in git; Godot and its export templates are downloaded while building):
+#   GODOT_VERSION        4.4.1-stable
+#   GODOT_URL            URL of Godot_v<version>_linux.x86_64.zip
+#   GODOT_TEMPLATES_URL  URL of Godot_v<version>_export_templates.tpz
+#   GODOT_SHA512 / GODOT_TEMPLATES_SHA512   optional checksums (verified when set)
+#   ORIGIN_SERVER_URL    optional wss:// URL written to config.js (default: same host, /ws)
+#   ORIGIN_PUBLIC_URL    optional public https:// URL used for shareable links
+# Use mirrors for the two URLs when GitHub is not reachable from the build host.
+ARG GODOT_VERSION=4.4.1-stable
+ARG GODOT_URL=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip
+ARG GODOT_TEMPLATES_URL=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz
+
+FROM debian:bookworm-slim AS export
+ARG GODOT_VERSION
+ARG GODOT_URL
+ARG GODOT_TEMPLATES_URL
+ARG GODOT_SHA512=""
+ARG GODOT_TEMPLATES_SHA512=""
+ARG ORIGIN_SERVER_URL=""
+ARG ORIGIN_PUBLIC_URL=""
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip python3 brotli libfontconfig1 \
+ && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL --retry 3 -o /tmp/godot.zip "$GODOT_URL" \
+ && if [ -n "$GODOT_SHA512" ]; then echo "$GODOT_SHA512  /tmp/godot.zip" | sha512sum -c -; fi \
+ && unzip -q /tmp/godot.zip -d /tmp/godot \
+ && install -m 0755 "$(find /tmp/godot -maxdepth 1 -type f -name 'Godot_v*' | head -n1)" /usr/local/bin/godot \
+ && rm -rf /tmp/godot /tmp/godot.zip
+# only the two web templates are needed (single-threaded release + debug)
+RUN curl -fsSL --retry 3 -o /tmp/tpl.tpz "$GODOT_TEMPLATES_URL" \
+ && if [ -n "$GODOT_TEMPLATES_SHA512" ]; then echo "$GODOT_TEMPLATES_SHA512  /tmp/tpl.tpz" | sha512sum -c -; fi \
+ && tpl_dir="/root/.local/share/godot/export_templates/$(echo "$GODOT_VERSION" | sed 's/-/./')" \
+ && mkdir -p "$tpl_dir" /tmp/tpl \
+ && unzip -q /tmp/tpl.tpz 'templates/web_nothreads_*' 'templates/version.txt' -d /tmp/tpl \
+ && cp /tmp/tpl/templates/* "$tpl_dir/" \
+ && rm -rf /tmp/tpl /tmp/tpl.tpz
+WORKDIR /src
+COPY . /src
+RUN ORIGIN_SERVER_URL="$ORIGIN_SERVER_URL" ORIGIN_PUBLIC_URL="$ORIGIN_PUBLIC_URL" scripts/export_web.sh \
+ && test -f build/web/index.html
+
+FROM caddy:2-alpine
+COPY --from=export /src/build/web /srv/web
+COPY deploy/Caddyfile deploy/origin-site.caddy /etc/caddy/
+ENV ORIGIN_WEB_ROOT=/srv/web
+EXPOSE 80 443 443/udp
+HEALTHCHECK --interval=15s --timeout=4s --start-period=10s --retries=4 \
+  CMD wget -q --spider http://127.0.0.1:2019/config/ || exit 1
