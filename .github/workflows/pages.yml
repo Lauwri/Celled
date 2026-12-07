@@ -1,0 +1,74 @@
+# Builds the web export and publishes it on GitHub Pages so the game can be opened (and installed) on a phone.
+# One-time setup by the repository owner: Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# The page is static: solo, sandbox, daily and practice modes work; online modes need a game server (docs/DEPLOYMENT.md).
+name: Deploy web build to GitHub Pages
+
+on:
+  push:
+    branches: [main, claude/project-thread-4er7mk]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.4.1-stable
+  GODOT_TEMPLATES_DIR: 4.4.1.stable
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot and the web export templates
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          curl -fsSL --retry 3 -o godot.zip "${base}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSL --retry 3 -o templates.tpz "${base}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q godot.zip
+          sudo install -m 755 "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          dest="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATES_DIR}"
+          mkdir -p "$dest"
+          unzip -q -j templates.tpz 'templates/web_nothreads_release.zip' 'templates/web_nothreads_debug.zip' 'templates/version.txt' -d "$dest"
+          rm -f godot.zip templates.tpz
+          godot --version
+
+      - name: Export the web build
+        env:
+          ORIGIN_PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: scripts/export_web.sh --base "/${{ github.event.repository.name }}/"
+
+      - name: Prepare the site
+        run: |
+          set -euo pipefail
+          test -f build/web/index.html
+          # Pages compresses on its own and cannot serve precompressed files
+          find build/web \( -name '*.br' -o -name '*.gz' \) -delete
+          # deep links such as /solo or /join/CODE have no file behind them: let the app handle them
+          cp build/web/index.html build/web/404.html
+          touch build/web/.nojekyll
+          du -sh build/web
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

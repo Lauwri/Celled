@@ -149,3 +149,14 @@ See the table at the end of `docs/WEB.md` and the final report: web export, desk
 with `tls internal` (WSS round trip), compose configuration validation and a compose bring-up with a **stub** upstream were verified;
 **Docker image builds could not be run** because build containers here have no DNS and the egress policy denies the Debian mirror
 (`apt-get` fails), so the Dockerfiles are only linted (`docker build --check`).
+
+## Trying it on a phone with GitHub Pages
+
+`.github/workflows/pages.yml` builds the web export and publishes it at `https://<owner>.github.io/<repo>/`.
+One-time setup: repository Settings > Pages > Build and deployment > Source: **GitHub Actions**. Every push to the
+branch then redeploys (about 5 minutes). Open the address on the phone and use "Add to Home Screen" (Safari:
+Share menu; Chrome: menu > Install app) to install it.
+
+This is a static site with no game server behind it: solo, sandbox, daily challenge and practice deathmatch
+against bots work, including offline after the first load. Online co-op and deathmatch need the server from the
+sections above on a host with HTTPS; set `ORIGIN_SERVER_URL` in the workflow's export step to point the page at it.
