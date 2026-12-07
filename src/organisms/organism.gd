@@ -15,6 +15,8 @@ var pos: Vector2 = Vector2.ZERO
 var vel: Vector2 = Vector2.ZERO
 var push: Vector2 = Vector2.ZERO   # decaying impulse velocity (dashes, knockback)
 var rot: float = 0.0
+var ppos: Vector2 = Vector2.ZERO   # previous-tick transform, for render interpolation
+var prot: float = 0.0
 var radius: float = 16.0
 
 var biomass: float = 0.0
@@ -70,6 +72,7 @@ static func create(p_id: int, p_genome: Genome, p_pos: Vector2) -> Organism:
 	o.id = p_id
 	o.genome = p_genome
 	o.pos = p_pos
+	o.ppos = p_pos
 	o.lineage = p_id
 	for c in p_genome.cells:
 		o._make_cell(Vector2i(int(c[0]), int(c[1])), String(c[2]))

@@ -731,7 +731,7 @@ func _detach_group(o: Organism, g: Array, from_damage: bool) -> Organism:
 	f.energy = 1e9
 	f.recalc()
 	var share: float = float(g.size()) / float(g.size() + o.cells.size())
-	f.energy = minf(o.energy * share + 10.0, float(f.stats["energy_cap"]))
+	f.energy = minf(o.energy * share, float(f.stats["energy_cap"]))
 	f.biomass = minf(o.biomass * share, float(f.stats["biomass_cap"]))
 	o.energy *= 1.0 - share
 	o.biomass *= 1.0 - share
@@ -927,8 +927,10 @@ func req_reproduce(id: int) -> String:
 	child.recalc()
 	for c in child.cells:
 		c.hp = c.max_hp
-	child.energy = float(child.stats["energy_cap"]) * 0.7
-	child.biomass = minf(8.0, float(child.stats["biomass_cap"]))
+	var gift: float = minf(float(child.stats["energy_cap"]) * 0.7, o.energy * 0.45)
+	o.energy -= gift
+	child.energy = gift
+	child.biomass = 0.0
 	child.update_world()
 	child.brain = Brain.for_fragment(self, child, o)
 	add_organism(child)
@@ -1005,6 +1007,8 @@ func req_transfer(from_id: int, to_id: int, kind: String, amount: float) -> Stri
 		return "bad amount"
 	if a.pos.distance_to(b.pos) > a.radius + b.radius + 120.0 and not a.bonds.has(b.id):
 		return "too far away"
+	if hostile(a, b):
+		return "target is not an ally"
 	var eff: float = 0.75 + 0.25 * minf(float(a.stats["share"]) + float(b.stats["share"]), 1.0)
 	if kind == "energy":
 		var amt: float = minf(amount, a.energy - 5.0)

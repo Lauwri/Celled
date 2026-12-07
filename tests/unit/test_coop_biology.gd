@@ -170,6 +170,8 @@ func test_resource_sharing_makes_transfers_lossless() -> void:
 	var sim := empty_sim()
 	var a: Organism = make_org(sim, [[0, 0, "core"]], ["resource_sharing"], Vector2(1200, 300), 0)
 	var b: Organism = make_org(sim, [[0, 0, "core"]], ["resource_sharing"], Vector2(1240, 300), 1)
+	a.team = 1
+	b.team = 1
 	a.energy = 40.0
 	b.energy = 0.0
 	eq(sim.req_transfer(a.id, b.id, "energy", 10.0), "")
@@ -228,3 +230,12 @@ func test_toxin_cloud_spares_teammates() -> void:
 	var h: float = mate.total_hp()
 	run(sim, 3.0)
 	near(mate.total_hp(), h, 0.01)
+
+
+func test_transfer_to_enemy_is_rejected() -> void:
+	var sim := empty_sim()
+	var a: Organism = make_org(sim, [[0, 0, "core"]], [], Vector2(1200, 300), 0)
+	var b: Organism = make_org(sim, [[0, 0, "core"]], [], Vector2(1240, 300), 1)
+	a.energy = 40.0
+	eq(sim.req_transfer(a.id, b.id, "energy", 10.0), "target is not an ally")
+	near(a.energy, 40.0, 0.0001, "nothing moved")

@@ -82,10 +82,24 @@ func set_connected(slot: int, connected: bool) -> void:
 		o.brain = null
 		o.input_move = Vector2.ZERO
 	else:
-		var br := Brain.new()
-		br.setup(sim, o, Brain.kin_profile(o, false))
-		br.is_bot = true
-		o.brain = br
+		o.brain = stand_in_brain(o)
+
+
+## An AI that keeps playing a human's organism sensibly (used on disconnect and for bots).
+func stand_in_brain(o: Organism) -> Brain:
+	var pool: Array = []
+	var armed: bool = int(o.type_counts.get("offensive", 0)) > 0
+	for sid in Content.species_ids:
+		var sd: Dictionary = Content.species[sid]
+		if sd.get("bot", false) and sd["tags"].has("predator") == armed:
+			pool.append(sid)
+	var base: Dictionary = Content.species[pool[sim.rng.randi() % pool.size()]].duplicate()
+	base["biomes"] = {}
+	base["max_cells"] = maxi(int(base["max_cells"]), 10)
+	var br := Brain.new()
+	br.setup(sim, o, base)
+	br.is_bot = true
+	return br
 
 
 func announce(text: String, tone: String = "neutral", slot: int = -1) -> void:

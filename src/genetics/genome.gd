@@ -186,7 +186,7 @@ func encode() -> String:
 static func decode(code: String) -> Dictionary:
 	Content.ensure()
 	var s: String = code.strip_edges().to_upper().replace(" ", "")
-	if s.length() > 700:
+	if s.length() > 1000:
 		return {"ok": false, "error": "code too long"}
 	var head: String = "%s%d-" % [CODE_PREFIX, CODE_VERSION]
 	if not s.begins_with(CODE_PREFIX):

@@ -24,7 +24,10 @@ static func run(mode: String, seed_v: int, seconds: float, o: Dictionary = {}) -
 	if o.has("organisms"):
 		cfg["organisms"] = int(o["organisms"])
 	sim.setup(mode, seed_v, cfg)
-	var gm: GameMode = GameMode.create(mode, sim, {"bots": int(o.get("bots", "-1")), "headless": true})
+	var bots: int = int(o.get("bots", "-1"))
+	if mode == "deathmatch" and bots < 0:
+		bots = int(Content.balance["deathmatch"]["participants"])
+	var gm: GameMode = GameMode.create(mode, sim, {"bots": bots, "headless": true})
 	var problems: Array = []
 	var ticks: int = int(seconds / sim.dt)
 	var t0: int = Time.get_ticks_msec()
