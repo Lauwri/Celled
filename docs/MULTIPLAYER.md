@@ -111,7 +111,7 @@ Run: `godot --headless -- --server` (or `--path <project>`). Health: `GET /healt
 
 Lobbies: deathmatch 1..20 humans, bots fill to `balance.deathmatch.participants`; the public countdown starts when
 the first player joins. Co-op: 2..4 players in public lobbies (countdown starts at 2), a private host may start
-with 1. A private lobby starts when the host starts it or everybody is ready. Everybody starts as a primitive cell;
+with 1. A private lobby starts when the host starts it or everybody is ready; a public lobby also starts early when everybody is ready, but only with at least two players. Everybody starts as a primitive cell;
 only the hue comes from the player.
 
 Matches end with `MATCH_END`; leaderboards (`deathmatch_wins`, `deathmatch_score`, `coop_score`, top 100, public names

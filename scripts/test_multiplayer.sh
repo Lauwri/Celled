@@ -16,7 +16,7 @@ FAIL=0
 check() { if [ "$1" = 0 ]; then echo "  ok:   $2"; else echo "  FAIL: $2"; FAIL=1; fi; }
 
 echo "== starting server on port $PORT (health $HPORT)"
-ORIGIN_LOBBY_COUNTDOWN=3 timeout 300 godot --headless -- --server --port="$PORT" --health-port="$HPORT" --data="$WORK/data" --bind=127.0.0.1 > "$WORK/server.log" 2>&1 &
+ORIGIN_LOBBY_COUNTDOWN=8 timeout 300 godot --headless -- --server --port="$PORT" --health-port="$HPORT" --data="$WORK/data" --bind=127.0.0.1 > "$WORK/server.log" 2>&1 &
 SERVER_PID=$!
 for i in $(seq 1 60); do
 	if curl -fs "http://127.0.0.1:$HPORT/health" > /dev/null 2>&1; then break; fi

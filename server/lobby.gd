@@ -55,7 +55,8 @@ func remove(c: ServerClient) -> void:
 
 
 func all_ready() -> bool:
-	if members.size() < min_players:
+	# a public lobby needs at least two players to start early: a lone player waits for company until the countdown ends
+	if members.size() < (min_players if is_private else maxi(min_players, 2)):
 		return false
 	for m in members:
 		if not bool(ready.get(m.id, false)):

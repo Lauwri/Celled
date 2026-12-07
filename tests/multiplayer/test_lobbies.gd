@@ -185,3 +185,20 @@ func test_client_disconnect_empties_lobby() -> void:
 	h.pump(10)
 	eq(h.server.lobbies.size(), 0, "empty lobby removed")
 	h.finish()
+
+
+func test_lone_player_in_a_public_lobby_waits_for_company_even_when_ready() -> void:
+	var h := MpHarness.make()
+	h.start()
+	var a: NetClient = h.online("Alice")
+	a.quick_match("deathmatch")
+	h.pump_until(func(): return not a.lobby.is_empty(), 60)
+	a.set_ready(true)
+	h.pump(30)
+	ok(a.session == null, "ready alone does not start a public match")
+	var b: NetClient = h.online("Bob")
+	b.quick_match("deathmatch")
+	h.pump_until(func(): return b.lobby.get("players", []).size() == 2, 60)
+	b.set_ready(true)
+	ok(h.pump_until(func(): return a.session != null and b.session != null, 60), "both ready: starts at once")
+	h.finish()
