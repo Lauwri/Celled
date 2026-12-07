@@ -268,6 +268,7 @@ static func bar(value: float, color: Color = ACCENT, height: float = 14.0) -> Pr
 	p.custom_minimum_size = Vector2(60, height)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_theme_stylebox_override("fill", box(color, 7, Color(0, 0, 0, 0), 0, 2))
+	p.add_theme_stylebox_override("background", box(Color(0.14, 0.27, 0.31, 1.0), 7, Color(0, 0, 0, 0), 0, 2))
 	return p
 
 
