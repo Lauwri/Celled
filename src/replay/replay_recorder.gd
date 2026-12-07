@@ -113,7 +113,7 @@ func _note(e: Dictionary, focus: Organism, sim: Sim) -> void:
 	var t: float = sim.time
 	match String(e.get("k", "")):
 		"die":
-			if int(e.get("by", -1)) == fid and (int(e.get("owner", -1)) >= 0 or bool(e.get("boss", false)) or int(e.get("cells", 1)) >= 4):
+			if int(e.get("by", -1)) == fid and (int(e.get("owner", -1)) >= 0 or str(e.get("boss", "")) not in ["", "false"] or int(e.get("cells", 1)) >= 4):
 				_hl(t, "kill", "Consumed %s" % String(e.get("name", "a rival")), 3.0 + float(e.get("cells", 1)) * 0.3)
 			elif int(e.get("id", -1)) == fid:
 				_hl(t, "death", "Lineage lost", 2.0)

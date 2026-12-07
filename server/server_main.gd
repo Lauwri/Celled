@@ -12,6 +12,7 @@ func _ready() -> void:
 	var err: String = server.start()
 	if err != "":
 		printerr("[server] refusing to start: ", err)
+		server = null
 		get_tree().quit(2)
 		return
 	Engine.max_fps = 60

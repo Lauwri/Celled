@@ -55,9 +55,14 @@ func _run_match(humans: int, seconds: float) -> Dictionary:
 	return out
 
 
+func _seconds() -> float:
+	var e: String = OS.get_environment("MP_LOAD_SECONDS")
+	return float(e) if e.is_valid_float() else 20.0
+
+
 func test_twenty_participants_all_human() -> void:
-	var r: Dictionary = _run_match(20, 20.0)
-	print("        [info] 20 humans / 20 participants, 20 s: %.0f B/s per client (%.0f B per snapshot), server tick %.2f ms (simulation %.2f ms + snapshots %.2f ms), kicks %d" % [r["bps_per_client"], r["snap_bytes"], r["tick_ms"], r["sim_ms"], r["snap_ms"], r["kicks"]])
+	var r: Dictionary = _run_match(20, _seconds())
+	print("        [info] 20 humans / 20 participants, %.0f s: %.0f B/s per client (%.0f B per snapshot), server tick %.2f ms (simulation %.2f ms + snapshots %.2f ms), kicks %d" % [_seconds(), r["bps_per_client"], r["snap_bytes"], r["tick_ms"], r["sim_ms"], r["snap_ms"], r["kicks"]])
 	eq(r["participants"], 20, "20 participants")
 	eq(r["kicks"], 0, "nobody kicked")
 	lt(r["bps_per_client"], 64.0 * 1024.0, "within the per-client bandwidth budget")
@@ -65,8 +70,8 @@ func test_twenty_participants_all_human() -> void:
 
 
 func test_twenty_participants_two_humans_and_bots() -> void:
-	var r: Dictionary = _run_match(2, 20.0)
-	print("        [info] 2 humans + 18 bots, 20 s: %.0f B/s per client (%.0f B per snapshot), server tick %.2f ms (simulation %.2f ms + snapshots %.2f ms)" % [r["bps_per_client"], r["snap_bytes"], r["tick_ms"], r["sim_ms"], r["snap_ms"]])
+	var r: Dictionary = _run_match(2, _seconds())
+	print("        [info] 2 humans + 18 bots, %.0f s: %.0f B/s per client (%.0f B per snapshot), server tick %.2f ms (simulation %.2f ms + snapshots %.2f ms)" % [_seconds(), r["bps_per_client"], r["snap_bytes"], r["tick_ms"], r["sim_ms"], r["snap_ms"]])
 	eq(r["participants"], 20, "bots fill to 20 participants")
 	lt(r["bps_per_client"], 64.0 * 1024.0, "within the per-client bandwidth budget")
 	lt(r["tick_ms"], 33.0, "a tick fits in the 30 Hz budget")

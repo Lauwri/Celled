@@ -114,6 +114,8 @@ func is_idle() -> bool:
 # ---------------------------------------------------------------- main loop
 
 func update(delta: float) -> void:
+	if listener == null:
+		return
 	now += delta
 	listener.poll()
 	var p: NetPeer = listener.take_connection()

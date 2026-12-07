@@ -75,5 +75,10 @@ grep -qE "SCRIPT ERROR|Parse Error" "$WORK/server.log" && { echo "  FAIL: script
 for b in BotA BotB BotC BotD; do grep -qE "SCRIPT ERROR|Parse Error" "$WORK/$b.log" && { echo "  FAIL: script errors in $b"; FAIL=1; }; done
 if grep -q "token\|password" "$WORK/server.log"; then echo "  FAIL: server log mentions secrets"; FAIL=1; fi
 [ -f "$WORK/data/accounts.json" ]; check $? "accounts file written on shutdown"
+echo "== production mode without secure transport must refuse to start"
+timeout 60 godot --headless -- --server --env=production --port="$(free_port)" --health-port=0 --data="$WORK/prod" > "$WORK/prod.log" 2>&1
+CODE=$?
+[ "$CODE" = 2 ]; check $? "exit code 2 (got $CODE)"
+grep -q "refusing to start" "$WORK/prod.log"; check $? "clear refusal message logged"
 if [ "$FAIL" = 0 ]; then echo "== PASS: multiplayer end-to-end"; else echo "== FAILED: multiplayer end-to-end"; fi
 exit "$FAIL"
