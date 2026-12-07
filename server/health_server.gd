@@ -28,12 +28,14 @@ func poll() -> void:
 		var done: bool = false
 		if s.get_status() == StreamPeerTCP.STATUS_CONNECTED:
 			var avail: int = s.get_available_bytes()
-			if avail > 0:
-				var r: Array = s.get_data(mini(avail, 2048 - (c["buf"] as PackedByteArray).size()))
+			var buf: PackedByteArray = c["buf"]
+			if avail > 0 and buf.size() < 2048:
+				var r: Array = s.get_data(mini(avail, 2048 - buf.size()))
 				if r[0] == OK:
-					(c["buf"] as PackedByteArray).append_array(r[1])
-			var text: String = (c["buf"] as PackedByteArray).get_string_from_ascii()
-			if text.contains("\r\n") or (c["buf"] as PackedByteArray).size() >= 2048:
+					buf.append_array(r[1])
+					c["buf"] = buf
+			var text: String = buf.get_string_from_ascii()
+			if text.contains("\r\n") or buf.size() >= 2048:
 				_respond(s, text)
 				done = true
 		else:
