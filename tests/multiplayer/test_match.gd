@@ -329,3 +329,81 @@ func test_spectating_after_elimination() -> void:
 	h.pump(20)
 	ne(a.session.spectate_id, first, "spectate cycles to another organism")
 	h.finish()
+
+
+func test_client_recording_of_the_received_stream_opens_as_a_replay() -> void:
+	var h := MpHarness.make()
+	h.start()
+	var cs: Array = h.start_match("deathmatch", ["Alice"])
+	var a: NetClient = cs[0]
+	h.pump(30 * 8)
+	var rec: ReplayRecorder = a.session.recorder
+	gt(rec.frames.size(), 40, "frames recorded (%d)" % rec.frames.size())
+	ok(ReplayRecorder.is_key(rec.frames[0]), "recording starts with a keyframe")
+	var err: Array = []
+	var rs: ReplaySession = ReplaySession.open(rec.to_bytes({"name": "Alice"}), err)
+	ok(rs != null, "client-side recording is a valid replay: %s" % str(err))
+	h.finish()
+
+
+func test_client_survives_corrupt_snapshots_and_hostile_server_frames() -> void:
+	var h := MpHarness.make()
+	h.start()
+	var cs: Array = h.start_match("deathmatch", ["Alice"])
+	var a: NetClient = cs[0]
+	h.pump(40)
+	var sent: Array = []
+	a.session.sink = func(b: PackedByteArray) -> bool:
+		sent.append(b)
+		return true
+	var good_snaps: int = a.session.snapshots
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for i in 3:
+		var junk := PackedByteArray([Protocol.SNAPSHOT])
+		for k in 80:
+			junk.append(rng.randi() & 255)
+		ok(not a.session.on_snapshot(junk), "garbage snapshot rejected")
+	var resyncs: int = 0
+	for b in sent:
+		if b.size() == 1 and b[0] == Protocol.RESYNC:
+			resyncs += 1
+	ok(resyncs >= 3, "each corrupt snapshot asks for a resync (%d)" % resyncs)
+	eq(a.session.error, "", "a few bad snapshots are not fatal")
+	var fatal: Array = []
+	a.session.on_fatal = func(why: String): fatal.append(why)
+	for i in 6:
+		a.session.on_snapshot(PackedByteArray([Protocol.SNAPSHOT, 1, 2, 3]))
+	ok(fatal.size() >= 1 and a.session.error != "", "repeated corruption escalates to a reconnect request")
+	# random frames from a hostile server never crash the client
+	for i in 300:
+		var f := PackedByteArray()
+		for k in rng.randi_range(0, 120):
+			f.append(rng.randi() & 255)
+		if f.size() > 0:
+			f[0] = [Protocol.WELCOME, Protocol.LOBBY, Protocol.LOBBIES, Protocol.MATCH_START, Protocol.MATCH_END, Protocol.NOTICE, Protocol.BOARD_DATA, Protocol.REPLAY_CHUNK, Protocol.ACCOUNT, Protocol.SNAPSHOT, Protocol.PONG, 200][i % 12]
+		a._on_frame(f)
+	for t in [Protocol.LOBBY, Protocol.LOBBIES, Protocol.MATCH_START, Protocol.MATCH_END, Protocol.NOTICE, Protocol.BOARD_DATA, Protocol.ACCOUNT, Protocol.PONG]:
+		for body in ["{}", "[]", "{\"players\":5}", "{\"results\":1,\"run\":2}", "{\"rows\":\"x\"}", "{\"text\":5,\"tone\":[]}", "{\"code\":\"ABCDEF\",\"mode\":\"coop\",\"players\":[1,2]}"]:
+			a._on_frame(PackedByteArray([t]) + body.to_utf8_buffer())
+	ok(true, "client survived")
+	h.finish()
+
+
+func test_client_gives_up_after_a_minute_and_recovers_on_foreground() -> void:
+	var h := MpHarness.make()
+	h.start()
+	var c: NetClient = h.online("Alice")
+	h.server.shutdown()      # sends KICK + close 1001 (restart): the client must retry, not fail
+	h.pump(3)
+	eq(c.state, "reconnecting", "server restart means retry")
+	h.pump(30 * 20)
+	eq(c.state, "reconnecting", "still trying after 20 s")
+	h.pump(30 * 50)
+	eq(c.state, "failed", "gives up after about a minute")
+	ok(c.last_error != "", "readable error: %s" % c.last_error)
+	h.listener.listening = true
+	h.server.clients.clear()
+	c.on_foreground()
+	ok(h.pump_until(func(): return c.state == "online", 60), "on_foreground retries immediately and succeeds")
+	h.finish()
