@@ -170,15 +170,20 @@ class Game {
 	/** Waits until pred(state) is true. pred: function or expression string over `s`. Returns the state. */
 	async waitState(pred, opts) {
 		opts = opts || {};
-		const src = typeof pred === 'function' ? '(' + pred.toString() + ')(s)' : String(pred);
-		try {
-			const h = await this.page.waitForFunction((code) => { const s = window.__origin_state; return !!s && !!new Function('s', 'return ' + code)(s); }, src, { timeout: opts.timeout || 30000, polling: 100 });
-			await h.dispose();
-		} catch (e) {
-			const s = await this.state().catch(() => null);
-			throw new Error('state never matched ' + src + '; last state: ' + JSON.stringify(s) + '; errors: ' + JSON.stringify(this._errors.slice(0, 4)));
+		// evaluated here in Node (not with eval in the page, which a strict Content-Security-Policy forbids)
+		const fn = typeof pred === 'function' ? pred : new Function('s', 'return ' + pred);
+		const src = typeof pred === 'function' ? pred.toString() : String(pred);
+		const deadline = Date.now() + (opts.timeout || 30000);
+		let last = null;
+		for (;;) {
+			last = await this.state().catch(() => null);
+			let ok = false;
+			try { ok = !!last && !!fn(last); } catch (e) { ok = false; }
+			if (ok) { return last; }
+			if (Date.now() > deadline) { break; }
+			await sleep(100);
 		}
-		return this.state();
+		throw new Error('state never matched ' + src + '; last state: ' + JSON.stringify(last) + '; errors: ' + JSON.stringify(this._errors.slice(0, 4)));
 	}
 	async waitReady(timeout) { return this.waitState('s.ready === true', { timeout: timeout || 60000 }); }
 	/** Pushes automation commands ("solo:4242", "platform:download:x.txt" ...). */

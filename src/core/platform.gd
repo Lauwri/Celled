@@ -5,8 +5,10 @@ extends RefCounted
 ##
 ## Every function works on native builds (usually a sensible no-op or a native equivalent) and when a browser
 ## API is missing. Browser-side helpers live in one JavaScript object, `window.__originBridge`, installed lazily
-## from BRIDGE_JS, so the game also runs inside any other HTML shell. Asynchronous results come back through a
-## single dispatcher callback (`window.__origin_dispatch(id, ...args)`).
+## by web/bridge.js (inlined into the HTML shell by scripts/web_stamp.py). No JavaScript is evaluated from strings
+## (no JavaScriptBridge.eval), so the page's Content-Security-Policy needs no 'unsafe-eval'. Inside any other HTML
+## shell the bridge is absent and every function degrades to its non-browser fallback. Asynchronous results come back
+## through one dispatcher callback (`window.__origin_dispatch(id, ...args)`).
 
 ## Largest file accepted by pick_file(), in bytes.
 const MAX_FILE_BYTES: int = 16 * 1024 * 1024
@@ -20,7 +22,7 @@ static var _insets_at: int = -100000
 static var _listeners: Array = []         # visibility callbacks: func(visible: bool)
 static var _online_listeners: Array = []  # connectivity callbacks: func(online: bool)
 static var _init_done: bool = false
-static var _bridge_ready: bool = false
+static var _bridge: Variant = null
 static var _visible: bool = true
 static var _dispatcher: JavaScriptObject = null
 static var _pending: Dictionary = {}      # id -> {cb: Callable, once: bool}
@@ -28,170 +30,6 @@ static var _next_id: int = 1
 static var test_mode: bool = false
 ## Why the last pick_file() delivered nothing: "", "cancelled" or "too_large".
 static var last_pick_error: String = ""
-
-const BRIDGE_JS: String = r"""
-(function () {
-	if (window.__originBridge && window.__originBridge.v === 2) { return true; }
-	var B = { v: 2 };
-	function cb(id) {
-		if (id && window.__origin_dispatch) {
-			try { window.__origin_dispatch.apply(null, arguments); } catch (e) { console.warn('origin bridge callback failed', e); }
-		}
-	}
-	function refocus() { var c = document.getElementById('canvas'); if (c && c.focus) { try { c.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } }
-	B.copy = function (text, id) {
-		function fallback() {
-			var ok = false;
-			try {
-				var t = document.createElement('textarea');
-				t.value = text; t.setAttribute('readonly', '');
-				t.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
-				document.body.appendChild(t); t.focus(); t.select();
-				try { t.setSelectionRange(0, text.length); } catch (e) { /* ignore */ }
-				ok = document.execCommand('copy');
-				document.body.removeChild(t);
-			} catch (e) { ok = false; }
-			refocus();
-			return ok;
-		}
-		if (navigator.clipboard && navigator.clipboard.writeText) {
-			navigator.clipboard.writeText(text).then(function () { cb(id, true, 'clipboard'); }, function () { cb(id, fallback(), 'fallback'); });
-		} else {
-			cb(id, fallback(), 'fallback');
-		}
-	};
-	B.canShare = function () { return !!navigator.share; };
-	B.share = function (title, text, url, id) {
-		var data = {};
-		if (title) { data.title = title; }
-		if (text) { data.text = text; }
-		if (url) { data.url = url; }
-		if (!navigator.share) { cb(id, 'unsupported'); return; }
-		navigator.share(data).then(function () { cb(id, 'shared'); }, function (e) { cb(id, e && e.name === 'AbortError' ? 'cancelled' : 'failed'); });
-	};
-	B.shareFile = function (title, text, name, mime, b64, id) {
-		try {
-			var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
-			for (var i = 0; i < n; i++) { u8[i] = bin.charCodeAt(i); }
-			var file = new File([u8], name, { type: mime });
-			var data = { files: [file] };
-			if (title) { data.title = title; }
-			if (text) { data.text = text; }
-			if (!navigator.share || !navigator.canShare || !navigator.canShare(data)) { cb(id, 'unsupported'); return; }
-			navigator.share(data).then(function () { cb(id, 'shared'); }, function (e) { cb(id, e && e.name === 'AbortError' ? 'cancelled' : 'failed'); });
-		} catch (e) { cb(id, 'failed'); }
-	};
-	B.pickFile = function (accept, maxBytes, id) {
-		var done = false;
-		var input = document.createElement('input');
-		input.type = 'file';
-		input.accept = accept;
-		input.style.cssText = 'position:fixed;left:-1000px;top:0;opacity:0;';
-		function finish(name, err, buf) {
-			if (done) { return; }
-			done = true;
-			if (input.parentNode) { input.parentNode.removeChild(input); }
-			refocus();
-			cb(id, name, err, buf);
-		}
-		input.addEventListener('change', function () {
-			var f = input.files && input.files[0];
-			if (!f) { finish('', 'cancelled', null); return; }
-			if (f.size > maxBytes) { finish('', 'too_large', null); return; }
-			var r = new FileReader();
-			r.onload = function () { finish(f.name, '', r.result); };
-			r.onerror = function () { finish('', 'read_failed', null); };
-			r.readAsArrayBuffer(f);
-		});
-		input.addEventListener('cancel', function () { finish('', 'cancelled', null); });
-		document.body.appendChild(input);
-		input.click();
-	};
-	B.fullscreenElement = function () { return document.fullscreenElement || document.webkitFullscreenElement || null; };
-	B.canFullscreen = function () {
-		var d = document.documentElement;
-		return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) && (d.requestFullscreen || d.webkitRequestFullscreen));
-	};
-	B.toggleFullscreen = function () {
-		if (!B.canFullscreen()) { return 'unsupported'; }
-		try {
-			if (B.fullscreenElement()) {
-				(document.exitFullscreen || document.webkitExitFullscreen).call(document);
-				return 'exited';
-			}
-			var d = document.documentElement, p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d);
-			if (p && p.catch) { p.catch(function () {}); }
-			return 'entered';
-		} catch (e) { return 'unsupported'; }
-	};
-	B.persisted = function () {
-		if (window.__originPersisted === undefined) {
-			window.__originPersisted = false;
-			if (navigator.storage && navigator.storage.persisted) {
-				navigator.storage.persisted().then(function (p) { window.__originPersisted = !!p; }, function () {});
-			}
-		}
-		return window.__originPersisted === true;
-	};
-	B.persist = function (id) {
-		if (navigator.storage && navigator.storage.persist) {
-			navigator.storage.persist().then(function (g) { window.__originPersisted = !!g; cb(id, !!g); }, function () { cb(id, false); });
-		} else { cb(id, false); }
-	};
-	B.estimate = function (id) {
-		if (navigator.storage && navigator.storage.estimate) {
-			navigator.storage.estimate().then(function (e) { cb(id, e.usage || 0, e.quota || 0); }, function () { cb(id, 0, 0); });
-		} else { cb(id, 0, 0); }
-	};
-	B.install = function (id) {
-		var e = window.__originInstallPrompt;
-		if (!e || !e.prompt) { cb(id, 'unavailable'); return; }
-		window.__originInstallPrompt = null;
-		try {
-			e.prompt();
-			(e.userChoice || Promise.resolve({ outcome: 'dismissed' })).then(function (c) { cb(id, c.outcome || 'dismissed'); }, function () { cb(id, 'dismissed'); });
-		} catch (err) { cb(id, 'unavailable'); }
-	};
-	B.standalone = function () {
-		var mm = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
-		return mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || mm('(display-mode: minimal-ui)') || navigator.standalone === true;
-	};
-	B.isIOS = function () {
-		var ua = navigator.userAgent || '';
-		return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-	};
-	B.onVisibility = function (id) {
-		function fire() { cb(id, document.visibilityState !== 'hidden'); }
-		document.addEventListener('visibilitychange', fire);
-		window.addEventListener('pagehide', function () { cb(id, false); });
-		window.addEventListener('pageshow', function () { fire(); });
-	};
-	B.onOnline = function (id) {
-		window.addEventListener('online', function () { cb(id, true); });
-		window.addEventListener('offline', function () { cb(id, false); });
-	};
-	B.location = function () {
-		return JSON.stringify({ p: location.pathname, s: location.search, h: location.hash, b: new URL(document.baseURI).pathname, o: location.origin });
-	};
-	B.setUrl = function (path) {
-		try {
-			// keep unrelated query parameters (e.g. test=1); route parameters would contradict the new path
-			var q = new URLSearchParams(location.search);
-			['join', 'genome', 'challenge', 'replay', 'solo', 'play', 'reset-cache'].forEach(function (k) { q.delete(k); });
-			var qs = q.toString();
-			history.replaceState(history.state, '', path + (qs ? '?' + qs : ''));
-			return true;
-		} catch (e) { return false; }
-	};
-	B.insets = function () {
-		var s = getComputedStyle(document.documentElement);
-		return ['top', 'right', 'bottom', 'left'].map(function (k) { return parseFloat(s.getPropertyValue('--sa-' + k)) || 0; }).join(',');
-	};
-	window.__originBridge = B;
-	return true;
-})()
-"""
-
 
 static func is_web() -> bool:
 	return OS.has_feature("web")
@@ -201,7 +39,8 @@ static func is_touch() -> bool:
 	return DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 
 
-## Evaluates JavaScript in the page (web only; null elsewhere or when the code returns undefined).
+## Evaluates JavaScript in the page (web only; null elsewhere). Needs 'unsafe-eval' in the page CSP, so the platform
+## layer itself never uses it; kept for ad-hoc debugging.
 static func js(code: String) -> Variant:
 	if not is_web():
 		return null
@@ -217,10 +56,11 @@ static func init(cmd_opts: Dictionary = {}) -> void:
 	test_mode = cmd_opts.has("test")
 	if not is_web():
 		return
-	_ensure_bridge()
-	test_mode = test_mode or String(js("new URLSearchParams(window.location.search).get('test') || ''")) != ""
-	js("__originBridge.onVisibility(%d)" % _register(_on_visibility_event, false))
-	js("__originBridge.onOnline(%d)" % _register(_on_online_event, false))
+	if not _ensure_bridge():
+		return
+	test_mode = test_mode or String(_call("query", ["test"])) != ""
+	_call("onVisibility", [_register(_on_visibility_event, false)])
+	_call("onOnline", [_register(_on_online_event, false)])
 
 
 ## Calls cb(visible: bool) when the page / app is shown or hidden (tab switch, minimise, bfcache, app switcher).
@@ -252,17 +92,29 @@ static func _on_online_event(args: Array) -> void:
 
 # ---------------------------------------------------------------- JavaScript plumbing
 
+## True when the browser half (web/bridge.js) is present; installs the dispatcher callback on first use.
 static func _ensure_bridge() -> bool:
 	if not is_web():
 		return false
-	if _bridge_ready and _dispatcher != null:
-		return true
+	if _bridge == null:
+		_bridge = JavaScriptBridge.get_interface("__originBridge")
+		if _bridge == null:
+			return false
 	if _dispatcher == null:
 		_dispatcher = JavaScriptBridge.create_callback(_dispatch)
-		var win: JavaScriptObject = JavaScriptBridge.get_interface("window")
-		win.__origin_dispatch = _dispatcher
-	_bridge_ready = bool(JavaScriptBridge.eval(BRIDGE_JS, true))
-	return _bridge_ready
+		_bridge.setDispatcher(_dispatcher)
+	return true
+
+
+## Calls a method of window.__originBridge. Returns null when the bridge is missing.
+static func _call(method: String, args: Array = []) -> Variant:
+	if not _ensure_bridge():
+		return null
+	# JavaScriptObject forwards every method name to JavaScript, so there is no callv(): one fixed-arity `invoke` does the dispatch
+	var a: Array = args.duplicate()
+	a.resize(6)
+	var b: Variant = _bridge
+	return b.invoke(method, a[0], a[1], a[2], a[3], a[4], a[5])
 
 
 static func _dispatch(args: Array) -> void:
@@ -295,11 +147,10 @@ static func css_inset(side: String) -> float:
 	var now: int = Time.get_ticks_msec()
 	if now - _insets_at > 1000:
 		_insets_at = now
-		_ensure_bridge()
-		var raw: Variant = js("__originBridge.insets()")
+		var raw: Variant = _call("insets")
 		var parts: PackedStringArray = String(raw if raw != null else "0,0,0,0").split(",")
 		if parts.size() == 4:
-			var scale: float = float(js("window.devicePixelRatio || 1"))
+			var scale: float = float(_call("dpr"))
 			_insets = {"top": float(parts[0]) * scale, "right": float(parts[1]) * scale, "bottom": float(parts[2]) * scale, "left": float(parts[3]) * scale}
 	return float(_insets.get(side, 0.0))
 
@@ -313,8 +164,7 @@ static func route() -> Dictionary:
 		return parse_route(_route_override)
 	if not is_web():
 		return {"kind": "", "arg": ""}
-	_ensure_bridge()
-	var parsed: Variant = JSON.parse_string(String(js("__originBridge.location()")))
+	var parsed: Variant = JSON.parse_string(String(_call("location")))
 	if not (parsed is Dictionary):
 		return {"kind": "", "arg": ""}
 	var loc: Dictionary = parsed
@@ -398,25 +248,22 @@ static func set_url(route_str: String, _replace: bool = true) -> bool:
 	var r: Dictionary = parse_route(route_str)
 	if route_str.strip_edges() != "" and String(r["kind"]) == "":
 		return false
-	_ensure_bridge()
-	var loc: Variant = JSON.parse_string(String(js("__originBridge.location()")))
+	var loc: Variant = JSON.parse_string(String(_call("location")))
 	var base: String = "/"
 	if loc is Dictionary:
 		base = String((loc as Dictionary).get("b", "/"))
-	var target: String = base + route_path(r)
-	return bool(js("__originBridge.setUrl(%s)" % JSON.stringify(target)))
+	return bool(_call("setUrl", [base + route_path(r)]))
 
 
 ## Public base URL used for shareable links ("" when none is known). Honours window.ORIGIN_PUBLIC_URL (config.js).
 static func base_url() -> String:
-	if is_web():
-		_ensure_bridge()
-		var pub: String = String(js("(typeof window.ORIGIN_PUBLIC_URL === 'string') ? window.ORIGIN_PUBLIC_URL : ''"))
+	if is_web() and _ensure_bridge():
+		var pub: String = String(_call("config", ["ORIGIN_PUBLIC_URL"]))
 		if pub.begins_with("http://") or pub.begins_with("https://"):
 			return pub.trim_suffix("/")
-		var origin: String = String(js("window.location.origin"))
-		var base: String = String(js("new URL(document.baseURI).pathname"))
-		return origin + base.trim_suffix("/")
+		var loc: Variant = JSON.parse_string(String(_call("location")))
+		if loc is Dictionary:
+			return String((loc as Dictionary).get("o", "")) + String((loc as Dictionary).get("b", "/")).trim_suffix("/")
 	return String(Settings.value("public_url")) if Settings.defaults().has("public_url") else ""
 
 
@@ -432,12 +279,14 @@ static func link(kind: String, arg: String = "") -> String:
 
 ## Default multiplayer endpoint: window.ORIGIN_SERVER_URL (config.js) or same host as the page on the web, settings on native.
 static func default_server_url() -> String:
-	if is_web():
-		var cfg: Variant = js("window.ORIGIN_SERVER_URL || ''")
-		if cfg != null and valid_server_url(String(cfg)):
-			return String(cfg)
-		var proto: String = "wss://" if String(js("window.location.protocol")) == "https:" else "ws://"
-		return proto + String(js("window.location.host")) + "/ws"
+	if is_web() and _ensure_bridge():
+		var cfg: String = String(_call("config", ["ORIGIN_SERVER_URL"]))
+		if valid_server_url(cfg):
+			return cfg
+		var loc: Variant = JSON.parse_string(String(_call("location")))
+		if loc is Dictionary:
+			var origin: String = String((loc as Dictionary).get("o", ""))
+			return origin.replace("https://", "wss://").replace("http://", "ws://") + "/ws"
 	return "ws://%s:%d" % [String(Settings.value("server_address")), int(Settings.value("server_port"))]
 
 
@@ -454,19 +303,22 @@ static func copy(text: String, cb: Callable = Callable()) -> void:
 		if cb.is_valid():
 			cb.call(true)
 		return
-	_ensure_bridge()
+	if not _ensure_bridge():
+		if cb.is_valid():
+			cb.call(true)
+		return
 	var id: int = _register(func(args: Array) -> void:
 		_report("copy", {"ok": bool(args[0]), "via": String(args[1]) if args.size() > 1 else ""})
 		if cb.is_valid():
 			cb.call(bool(args[0])))
-	js("__originBridge.copy(%s, %d)" % [JSON.stringify(text), id])
+	_call("copy", [text, id])
 
 
 ## Shares via the Web Share API when available; otherwise copies to the clipboard.
 ## Returns what was started: "shared" (the share sheet was opened) or "copied". The optional cb receives the final
 ## outcome: "shared", "cancelled" (player closed the sheet) or "copied" (fell back to the clipboard).
 static func share(title: String, text: String, url: String = "", cb: Callable = Callable()) -> String:
-	if is_web() and _ensure_bridge() and bool(js("__originBridge.canShare()")):
+	if _ensure_bridge() and bool(_call("canShare")):
 		var id: int = _register(func(args: Array) -> void:
 			var res: String = String(args[0])
 			if res == "failed" or res == "unsupported":
@@ -475,7 +327,7 @@ static func share(title: String, text: String, url: String = "", cb: Callable = 
 			_report("share", res)
 			if cb.is_valid():
 				cb.call(res))
-		js("__originBridge.share(%s, %s, %s, %d)" % [JSON.stringify(title), JSON.stringify(text), JSON.stringify(url), id])
+		_call("share", [title, text, url, id])
 		return "shared"
 	copy((text + " " + url).strip_edges())
 	if cb.is_valid():
@@ -486,7 +338,7 @@ static func share(title: String, text: String, url: String = "", cb: Callable = 
 ## Shares a file (Web Share API level 2). Falls back to a download. Returns "shared" (sheet opened), "downloaded" or "failed".
 static func share_file(title: String, text: String, filename: String, bytes: PackedByteArray, mime: String = "application/octet-stream", cb: Callable = Callable()) -> String:
 	filename = _safe_filename(filename)
-	if is_web() and _ensure_bridge() and bool(js("__originBridge.canShare()")):
+	if _ensure_bridge() and bool(_call("canShare")):
 		var id: int = _register(func(args: Array) -> void:
 			var res: String = String(args[0])
 			if res == "failed" or res == "unsupported":
@@ -495,7 +347,7 @@ static func share_file(title: String, text: String, filename: String, bytes: Pac
 			_report("share_file", res)
 			if cb.is_valid():
 				cb.call(res))
-		js("__originBridge.shareFile(%s, %s, %s, %s, %s, %d)" % [JSON.stringify(title), JSON.stringify(text), JSON.stringify(filename), JSON.stringify(mime), JSON.stringify(Marshalls.raw_to_base64(bytes)), id])
+		_call("shareFile", [title, text, filename, mime, Marshalls.raw_to_base64(bytes), id])
 		return "shared"
 	var where: String = download(filename, bytes, mime)
 	var res2: String = "downloaded" if where != "" else "failed"
@@ -531,8 +383,7 @@ static func download(filename: String, bytes: PackedByteArray, mime: String = "a
 ## Must be called from a user action on the web (browsers block file pickers otherwise).
 static func pick_file(host: Node, accept: String, cb: Callable) -> void:
 	last_pick_error = ""
-	if is_web():
-		_ensure_bridge()
+	if is_web() and _ensure_bridge():
 		var id: int = _register(func(args: Array) -> void:
 			var fname: String = String(args[0])
 			last_pick_error = String(args[1]) if args.size() > 1 else ""
@@ -543,7 +394,7 @@ static func pick_file(host: Node, accept: String, cb: Callable) -> void:
 			var data: PackedByteArray = JavaScriptBridge.js_buffer_to_packed_byte_array(args[2])
 			_report("pick", {"name": fname, "size": data.size(), "head": data.slice(0, 64).get_string_from_utf8()})
 			cb.call(fname, data))
-		js("__originBridge.pickFile(%s, %d, %d)" % [JSON.stringify(accept), MAX_FILE_BYTES, id])
+		_call("pickFile", [accept, MAX_FILE_BYTES, id])
 		return
 	if host == null or not host.is_inside_tree():
 		cb.call("", PackedByteArray())
@@ -574,13 +425,13 @@ static func pick_file(host: Node, accept: String, cb: Callable) -> void:
 
 static func can_fullscreen() -> bool:
 	if is_web():
-		return _ensure_bridge() and bool(js("__originBridge.canFullscreen()"))
+		return bool(_call("canFullscreen"))
 	return true
 
 
 static func is_fullscreen() -> bool:
 	if is_web():
-		return _ensure_bridge() and bool(js("!!__originBridge.fullscreenElement()"))
+		return bool(_call("isFullscreen"))
 	return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 
 
@@ -588,8 +439,7 @@ static func is_fullscreen() -> bool:
 static func toggle_fullscreen() -> void:
 	if is_web():
 		if _ensure_bridge():
-			var res: String = String(js("__originBridge.toggleFullscreen()"))
-			_report("fullscreen", res)
+			_report("fullscreen", String(_call("toggleFullscreen")))
 		return
 	var mode: int = DisplayServer.window_get_mode()
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -609,7 +459,7 @@ static func storage_persistent() -> bool:
 	if not OS.is_userfs_persistent():
 		return false
 	# navigator.storage.persisted() is asynchronous: the bridge starts it once and caches the answer
-	return _ensure_bridge() and bool(js("__originBridge.persisted()"))
+	return bool(_call("persisted"))
 
 
 ## Asks the browser not to evict our data. Result is delivered asynchronously to cb(granted: bool).
@@ -618,12 +468,11 @@ static func request_persistent_storage(cb: Callable = Callable()) -> void:
 		if cb.is_valid():
 			cb.call(true)
 		return
-	_ensure_bridge()
 	var id: int = _register(func(args: Array) -> void:
 		_report("persist", bool(args[0]))
 		if cb.is_valid():
 			cb.call(bool(args[0])))
-	js("__originBridge.persist(%d)" % id)
+	_call("persist", [id])
 
 
 ## Browser storage use: cb(used_bytes: int, quota_bytes: int); zeros when unknown.
@@ -631,14 +480,13 @@ static func storage_estimate(cb: Callable) -> void:
 	if not is_web():
 		cb.call(0, 0)
 		return
-	_ensure_bridge()
 	var id: int = _register(func(args: Array) -> void: cb.call(int(args[0]), int(args[1])))
-	js("__originBridge.estimate(%d)" % id)
+	_call("estimate", [id])
 
 
 ## True when the browser offered an install prompt (Chromium family) and it has not been used yet.
 static func can_install() -> bool:
-	return is_web() and bool(js("!!window.__originInstallPrompt"))
+	return is_web() and bool(_call("canInstall"))
 
 
 ## Shows the browser's install prompt. cb(outcome: String): "accepted", "dismissed" or "unavailable".
@@ -651,12 +499,12 @@ static func prompt_install(cb: Callable = Callable()) -> void:
 		_report("install", String(args[0]))
 		if cb.is_valid():
 			cb.call(String(args[0])))
-	js("__originBridge.install(%d)" % id)
+	_call("install", [id])
 
 
 ## True when running as an installed app (standalone / fullscreen display mode, or iOS home-screen launch).
 static func is_standalone() -> bool:
-	return is_web() and _ensure_bridge() and bool(js("__originBridge.standalone()"))
+	return is_web() and bool(_call("standalone"))
 
 
 ## What the UI should say about installing: "" (nothing to offer / native), "prompt" (call prompt_install),
@@ -668,23 +516,23 @@ static func install_hint() -> String:
 		return "installed"
 	if can_install():
 		return "prompt"
-	if _ensure_bridge() and bool(js("__originBridge.isIOS()")):
+	if bool(_call("isIOS")):
 		return "ios"
 	return ""
 
 
 static func update_available() -> bool:
-	return is_web() and bool(js("!!window.__originUpdateReady"))
+	return is_web() and bool(_call("updateReady"))
 
 
 ## Activates the waiting service worker and reloads into the new version.
 static func apply_update() -> void:
-	js("window.__originApplyUpdate ? window.__originApplyUpdate() : window.location.reload()")
+	_call("applyUpdate")
 
 
 static func online() -> bool:
-	if is_web():
-		return bool(js("navigator.onLine"))
+	if is_web() and _ensure_bridge():
+		return bool(_call("online"))
 	return true
 
 
@@ -693,7 +541,7 @@ static func online() -> bool:
 ## Browser automation hook: publishes a small JSON state when the page was opened with ?test=1.
 static func publish_state(state: Dictionary) -> void:
 	if test_mode and is_web():
-		js("window.__origin_state = %s" % JSON.stringify(state))
+		_call("publish", [JSON.stringify(state)])
 
 
 ## Test hook input: automation may queue commands in window.__origin_cmds (array of strings). Commands that start with
@@ -701,7 +549,7 @@ static func publish_state(state: Dictionary) -> void:
 static func take_commands() -> Array:
 	if not (test_mode and is_web()):
 		return []
-	var raw: Variant = js("(function(){var c=window.__origin_cmds||[];window.__origin_cmds=[];return JSON.stringify(c);})()")
+	var raw: Variant = _call("takeCommands")
 	var parsed: Variant = JSON.parse_string(String(raw)) if raw != null else null
 	var out: Array = []
 	if parsed is Array:
@@ -716,7 +564,7 @@ static func take_commands() -> Array:
 ## Stores the last result of a bridge call in window.__origin_platform[key] (test mode only) so browser tests can assert on it.
 static func _report(key: String, value: Variant) -> void:
 	if test_mode and is_web():
-		js("(window.__origin_platform = window.__origin_platform || {})[%s] = %s" % [JSON.stringify(key), JSON.stringify(value)])
+		_call("report", [key, JSON.stringify(value)])
 
 
 ## Commands: download:<name>, pick:<accept>, copy:<text>, share:<text>, sharefile:<name>, fullscreen, persist, estimate,

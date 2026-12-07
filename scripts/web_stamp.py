@@ -165,6 +165,14 @@ def main():
 	if "$GODOT_" in html:
 		sys.exit("unreplaced $GODOT_ placeholder left in index.html")
 
+	with open(os.path.join(static, "bridge.js"), encoding="utf-8") as f:
+		bridge_js = f.read()
+	if "</script" in bridge_js.lower():
+		sys.exit("bridge.js must not contain a closing script tag")
+	if "/*__ORIGIN_BRIDGE__*/" not in html:
+		sys.exit("shell has no /*__ORIGIN_BRIDGE__*/ placeholder")
+	html = html.replace("/*__ORIGIN_BRIDGE__*/", bridge_js)
+
 	# ---- static files
 	for name in ("manifest.webmanifest",):
 		shutil.copyfile(os.path.join(static, name), os.path.join(out, name))

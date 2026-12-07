@@ -1,0 +1,10 @@
+# ORIGIN production: automatic HTTPS (Let's Encrypt / ZeroSSL) for ORIGIN_DOMAIN.
+# Environment (see .env.example): ORIGIN_DOMAIN (required in production), ORIGIN_SERVER_UPSTREAM, ORIGIN_HEALTH_UPSTREAM.
+# Ports 80 and 443 must be reachable from the internet for certificate issuance.
+
+import origin-site.caddy
+
+{$ORIGIN_DOMAIN:localhost} {
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	import origin_site "wss:"
+}

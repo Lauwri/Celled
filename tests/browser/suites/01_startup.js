@@ -45,3 +45,17 @@ test('startup: engine files use the negotiated brotli encoding and immutable cac
 		assert.ok(!('cross-origin-opener-policy' in html), 'no COOP/COEP needed');
 	} finally { await g.close(); }
 });
+
+test('startup: audio is unlocked by the first user gesture', async () => {
+	// the default launch keeps Chromium's autoplay policy (audio starts suspended until a gesture)
+	const strict = await h.chromium.launch({ args: ['--autoplay-policy=document-user-activation-required'] });
+	const g = await h.openGame(strict, env.web.url);
+	try {
+		const before = await g.page.evaluate(() => window.__originAudio.contexts.map((c) => c.state));
+		assert.ok(before.length >= 1, 'the engine created an AudioContext');
+		const vp = g.page.viewportSize();
+		await g.page.mouse.click(vp.width / 2, vp.height / 2);
+		await g.page.waitForFunction(() => window.__originAudio.contexts.every((c) => c.state === 'running'), null, { timeout: 5000 });
+		note('AudioContext state before first gesture: ' + before.join(',') + '; after click: running (strict autoplay policy flag set; ' + (before.includes('suspended') ? 'the context did start suspended and the gesture resumed it' : 'headless Chromium never left it suspended here, so the gesture-resume path is not proven by this test') + ')');
+	} finally { await g.close(); await strict.close(); }
+});

@@ -1,0 +1,21 @@
+# ORIGIN development: plain HTTP on localhost, no certificates.
+#   http://localhost:8080          static web build + /ws + /health
+# For a quick HTTPS / WSS check add `tls internal` (Caddy's own local CA, browsers will warn) - see the second block.
+
+{
+	auto_https disable_redirects
+	skip_install_trust
+	admin off
+}
+
+import origin-site.caddy
+
+http://:{$ORIGIN_DEV_PORT:8080} {
+	import origin_site "ws: wss:"
+}
+
+# HTTPS / WSS check with Caddy's own local CA (browsers warn about the untrusted root; the 8080 site above stays plain HTTP)
+https://localhost:{$ORIGIN_DEV_TLS_PORT:8443} {
+	tls internal
+	import origin_site "ws: wss:"
+}
