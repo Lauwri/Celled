@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "bosses": [
+    { "id": "devourer", "name": "The Devourer", "hue": 0.0, "pattern": "devourer",
+      "desc": "An enormous roaming maw. It telegraphs a charge, inhales everything in front of it and bites. Stay at its flanks and cut its jaws away.",
+      "rings": [ ["core"], ["digestive", "structural"], ["structural", "storage", "structural", "propulsion"], ["offensive", "defensive", "digestive", "defensive", "propulsion", "defensive"] ],
+      "mutations": ["jaws", "spikes", "predatory_suction", "burst_acceleration", "contractile_tissue", "efficient_digestion", "reinforced_membrane"],
+      "params": { "charge_cd": 9.0, "telegraph": 1.3, "roam_speed": 0.55 }, "reward_dna": 60, "reward_genes": 10 },
+    { "id": "colony", "name": "The Colony", "hue": 0.38, "pattern": "colony",
+      "desc": "A distributed raft with many cores. Tear it and every fragment fights on. Destroy the cores, not the mass.",
+      "rings": [ ["core"], ["structural"], ["structural", "core", "structural", "digestive", "structural", "offensive"], ["structural", "photosynthetic", "offensive", "structural", "immune", "propulsion"], ["offensive", "structural", "core", "structural", "defensive", "structural"] ],
+      "mutations": ["distributed_vital", "detachable_cells", "adhesion_proteins", "spikes", "photosynthesis", "resource_sharing", "rapid_division", "gigantism"],
+      "params": { "split_hp": 0.7, "split_cd": 14.0, "roam_speed": 0.4 }, "reward_dna": 60, "reward_genes": 10 },
+    { "id": "plague_carrier", "name": "The Plague Carrier", "hue": 0.8, "pattern": "plague",
+      "desc": "A bloated host that sheds clouds of virus. Immune tissue, shedding and ranged pressure beat it; brawling spreads the plague.",
+      "rings": [ ["core"], ["immune", "storage"], ["storage", "structural", "regenerative", "structural"], ["structural", "offensive", "storage", "propulsion", "immune", "structural"] ],
+      "mutations": ["immune_memory", "toxin_production", "toxin_resistance", "expanded_storage", "rapid_regeneration", "reinforced_membrane", "infection_detection"],
+      "params": { "spew_cd": 6.0, "spew_count": 7, "roam_speed": 0.45 }, "reward_dna": 60, "reward_genes": 10 },
+    { "id": "leviathan", "name": "The Leviathan", "hue": 0.58, "pattern": "leviathan",
+      "desc": "Armor plates over a soft interior. Its regenerative nodes are exposed between plates: break them and the shell stops healing.",
+      "rings": [ ["core"], ["structural", "regenerative"], ["storage", "structural", "structural", "propulsion"], ["defensive", "defensive", "regenerative", "defensive", "defensive", "offensive"], ["defensive", "defensive", "defensive", "offensive", "defensive", "defensive", "propulsion", "defensive"] ],
+      "mutations": ["chitin_armor", "reinforced_membrane", "reactive_spikes", "electric_discharge", "rapid_regeneration", "crushing_structures", "spikes", "gigantism", "contractile_tissue", "burst_acceleration"],
+      "params": { "shock_cd": 11.0, "ram_cd": 8.0, "roam_speed": 0.5 }, "reward_dna": 70, "reward_genes": 12 },
+    { "id": "parasite_queen", "name": "The Parasite Queen", "hue": 0.88, "pattern": "queen",
+      "desc": "She never fights. Her brood latches on and drinks you dry while she flees. Kill the brood chambers or outrun the swarm.",
+      "rings": [ ["core"], ["reproductive", "storage"], ["reproductive", "structural", "digestive", "structural"], ["structural", "reproductive", "propulsion", "defensive", "storage", "propulsion"] ],
+      "mutations": ["rapid_division", "detachable_cells", "expanded_storage", "jet_propulsion", "elastic_membrane", "nutrient_absorption", "efficient_digestion"],
+      "params": { "brood_cd": 7.0, "brood_max": 9, "roam_speed": 0.6 }, "reward_dna": 60, "reward_genes": 10 }
+  ]
+}

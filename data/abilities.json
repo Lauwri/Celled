@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "abilities": [
+    { "id": "burst", "name": "Burst", "glyph": "»", "cd": 6.0, "energy": 6.0, "duration": 1.6, "speed_mul": 1.9, "desc": "Sprint." },
+    { "id": "jet", "name": "Jet", "glyph": "➹", "cd": 4.5, "energy": 7.0, "impulse": 430.0, "desc": "Instant dash." },
+    { "id": "discharge", "name": "Shock", "glyph": "⚡", "cd": 10.0, "energy": 14.0, "radius": 115.0, "damage": 24.0, "stun": 1.2, "desc": "Area shock and stun." },
+    { "id": "toxin_cloud", "name": "Toxin", "glyph": "☣", "cd": 12.0, "energy": 9.0, "radius": 95.0, "duration": 6.0, "dps": 9.0, "desc": "Lingering toxic cloud." },
+    { "id": "suction", "name": "Inhale", "glyph": "◌", "cd": 9.0, "energy": 7.0, "duration": 2.4, "radius": 230.0, "pull": 250.0, "desc": "Pull food and small prey in." },
+    { "id": "camouflage", "name": "Hide", "glyph": "◐", "cd": 6.0, "energy": 2.0, "drain": 0.9, "speed_mul": 0.6, "ambush_mul": 2.0, "desc": "Toggle invisibility." },
+    { "id": "latch", "name": "Latch", "glyph": "⚓", "cd": 5.0, "energy": 4.0, "window": 2.0, "drain_biomass": 2.2, "drain_energy": 3.5, "desc": "Attach and siphon." },
+    { "id": "shed", "name": "Shed", "glyph": "✂", "cd": 10.0, "energy": 2.0, "max_cells": 3, "desc": "Drop damaged or infected cells." },
+    { "id": "mend", "name": "Mend", "glyph": "✚", "cd": 8.0, "energy": 6.0, "radius": 170.0, "heal": 26.0, "biomass": 5.0, "desc": "Heal self and allies." }
+  ]
+}

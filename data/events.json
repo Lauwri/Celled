@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "interval": [38.0, 70.0],
+  "events": [
+    { "id": "algal_bloom", "name": "Algal Bloom", "glyph": "❋", "tone": "good", "warn": 4.0, "duration": 40.0, "radius": 620.0, "weight": 1.2,
+      "biomes": ["sunlit"], "msg": "Algal bloom: the water turns green with food.", "fx": { "food_rate": 5.0, "food_type": "algae", "oxygen": -0.25 } },
+    { "id": "oxygen_depletion", "name": "Oxygen Depletion", "glyph": "○", "tone": "bad", "warn": 8.0, "duration": 45.0, "radius": 800.0, "weight": 1.0,
+      "biomes": ["sunlit", "sediment", "depths", "vents"], "msg": "Oxygen is crashing. Leave or suffocate.", "fx": { "oxygen": -0.8 } },
+    { "id": "viral_outbreak", "name": "Viral Outbreak", "glyph": "✹", "tone": "bad", "warn": 7.0, "duration": 30.0, "radius": 520.0, "weight": 1.0,
+      "biomes": ["sunlit", "sediment", "depths", "vents"], "msg": "Viral outbreak detected nearby.", "fx": { "virus_rate": 9.0 } },
+    { "id": "nutrient_scarcity", "name": "Nutrient Scarcity", "glyph": "▽", "tone": "bad", "warn": 5.0, "duration": 50.0, "radius": 1000.0, "weight": 0.9,
+      "biomes": ["sunlit", "sediment", "depths", "vents"], "msg": "The water is going barren.", "fx": { "food_rate": 0.1, "food_decay": 0.02 } },
+    { "id": "heat_wave", "name": "Thermal Surge", "glyph": "♨", "tone": "bad", "warn": 8.0, "duration": 35.0, "radius": 700.0, "weight": 0.8,
+      "biomes": ["vents", "sediment", "sunlit"], "msg": "Thermal surge: the water is heating fast.", "fx": { "temperature": 0.32 } },
+    { "id": "cold_snap", "name": "Cold Upwelling", "glyph": "❄", "tone": "bad", "warn": 8.0, "duration": 35.0, "radius": 700.0, "weight": 0.6,
+      "biomes": ["depths", "sunlit"], "msg": "Cold upwelling: metabolism slows.", "fx": { "temperature": -0.3 } },
+    { "id": "toxic_zone", "name": "Toxic Seep", "glyph": "☣", "tone": "bad", "warn": 6.0, "duration": 40.0, "radius": 420.0, "weight": 0.9,
+      "biomes": ["sediment", "vents", "depths"], "msg": "A toxic seep is spreading.", "fx": { "toxic": 1.0 } },
+    { "id": "strong_current", "name": "Strong Current", "glyph": "≋", "tone": "neutral", "warn": 4.0, "duration": 28.0, "radius": 900.0, "weight": 0.9,
+      "biomes": ["sunlit", "sediment", "depths", "vents"], "msg": "A strong current sweeps through.", "fx": { "current": 150.0 } },
+    { "id": "predator_migration", "name": "Predator Migration", "glyph": "▲", "tone": "bad", "warn": 9.0, "duration": 50.0, "radius": 600.0, "weight": 0.8,
+      "biomes": ["sunlit", "sediment", "depths", "vents"], "msg": "Predators are migrating through.", "fx": { "spawn_predators": 4 } },
+    { "id": "nutrient_upwelling", "name": "Nutrient Upwelling", "glyph": "△", "tone": "good", "warn": 3.0, "duration": 35.0, "radius": 480.0, "weight": 1.0,
+      "biomes": ["sunlit", "sediment", "depths", "vents"], "msg": "A rich upwelling: food and gene fragments.", "fx": { "food_rate": 4.0, "food_type": "nutrient", "gene_rate": 0.4 } }
+  ]
+}

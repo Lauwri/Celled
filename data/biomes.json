@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "biomes": [
+    { "id": "sunlit", "name": "Sunlit Waters", "desc": "Bright shallows thick with algae and grazers. Easy food, many mouths.",
+      "color": "#0f5a6e", "deep_color": "#0a3346", "particle": "#bff6ff",
+      "temperature": 0.45, "light": 1.0, "oxygen": 0.95, "nutrient": 0.75, "chem": 0.0, "current": 16.0, "regen": 1.0,
+      "food": { "algae": 0.62, "nutrient": 0.3, "bacteria": 0.08 }, "density": 1.0, "toxic": 0.0, "virus_rate": 0.5,
+      "virus_mix": { "lytic": 0.4, "mutagen": 0.3, "vector": 0.3 } },
+    { "id": "sediment", "name": "Organic Sediments", "desc": "Murky silt rich in decay. Scavengers feast while ambushers wait in the gloom.",
+      "color": "#3d3524", "deep_color": "#1f1b12", "particle": "#d9c79a",
+      "temperature": 0.38, "light": 0.42, "oxygen": 0.5, "nutrient": 1.0, "chem": 0.35, "current": 6.0, "regen": 0.8,
+      "food": { "debris": 0.5, "bacteria": 0.3, "nutrient": 0.15, "algae": 0.05 }, "density": 0.85, "toxic": 0.25, "virus_rate": 1.0,
+      "virus_mix": { "lytic": 0.4, "dormant": 0.35, "vector": 0.15, "mutagen": 0.1 } },
+    { "id": "vents", "name": "Thermal Vents", "desc": "Scalding chimneys pour out minerals. Deadly heat for most, a banquet for extremophiles.",
+      "color": "#5a2a1c", "deep_color": "#2a100b", "particle": "#ffb27a",
+      "temperature": 0.74, "light": 0.3, "oxygen": 0.45, "nutrient": 0.55, "chem": 1.0, "current": 24.0, "regen": 0.55,
+      "food": { "bacteria": 0.55, "nutrient": 0.35, "debris": 0.1 }, "density": 0.6, "toxic": 0.12, "virus_rate": 0.6,
+      "virus_mix": { "mutagen": 0.55, "vector": 0.3, "lytic": 0.15 } },
+    { "id": "depths", "name": "The Depths", "desc": "Cold black water. Food is scarce, lights are lures and strange hunters drift by.",
+      "color": "#0b1030", "deep_color": "#03040f", "particle": "#8ea0ff",
+      "temperature": 0.08, "light": 0.06, "oxygen": 0.55, "nutrient": 0.3, "chem": 0.1, "current": 9.0, "regen": 0.4,
+      "food": { "debris": 0.45, "bacteria": 0.3, "nutrient": 0.2, "gene": 0.05 }, "density": 0.38, "toxic": 0.0, "virus_rate": 0.8,
+      "virus_mix": { "dormant": 0.4, "mutagen": 0.3, "vector": 0.3 } }
+  ],
+  "vents": { "count": 5, "radius": 230.0, "heat": 0.5 },
+  "layout": { "sunlit_depth": 0.36, "depths_depth": 0.68, "blend": 0.05, "warp": 0.05 }
+}

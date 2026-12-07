@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "viruses": [
+    { "id": "mutagen", "name": "Mutagenic Phage", "kind": "mutagenic", "color": "#c77dff", "glyph": "✶",
+      "desc": "Rewrites genes. Survive the fever and you may gain a rare mutation, sometimes with a scar.",
+      "infect_chance": 0.75, "incubation": 7.0, "dps": 1.5, "spread_chance": 0.0, "recover_rate": 0.0,
+      "grants": ["viral_integration", "hypermutation", "gigantism", "electric_discharge", "distributed_vital"],
+      "side_effect_chance": 0.3, "side_effects": ["scar", "lose_cell", "fever"], "ttl": 70.0 },
+    { "id": "lytic", "name": "Lytic Burster", "kind": "lytic", "color": "#ff5d73", "glyph": "✹",
+      "desc": "Hijacks cells until they burst, then jumps to neighbours. Shed infected tissue or out-heal it.",
+      "infect_chance": 0.65, "incubation": 4.0, "dps": 6.5, "spread_chance": 0.3, "spread_interval": 2.0, "recover_rate": 0.035,
+      "burst_particles": 2, "contact_spread": 0.25, "ttl": 45.0 },
+    { "id": "dormant", "name": "Sleeper Provirus", "kind": "dormant", "color": "#9aa7b8", "glyph": "✧",
+      "desc": "Hides in the genome. Wakes when you are starving, badly hurt or overheated.",
+      "infect_chance": 0.6, "incubation": 2.0, "dps": 8.0, "spread_chance": 0.4, "spread_interval": 1.6, "recover_rate": 0.05,
+      "wake_energy": 0.18, "wake_health": 0.45, "burst_particles": 1, "contact_spread": 0.15, "ttl": 90.0 },
+    { "id": "vector", "name": "Gene Vector", "kind": "vector", "color": "#5cf2c4", "glyph": "✺",
+      "desc": "Carries genes between species. Grants a mutation from its last host, bypassing prerequisites.",
+      "infect_chance": 0.8, "incubation": 6.0, "dps": 0.8, "spread_chance": 0.0, "recover_rate": 0.0,
+      "grants": ["neurotoxin", "viral_integration"], "ttl": 60.0 }
+  ]
+}

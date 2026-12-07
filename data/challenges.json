@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "solo_objectives": [
+    { "id": "first_meal", "text": "Eat 8 pieces of food", "type": "counter", "key": "eaten", "target": 8, "reward_dna": 2 },
+    { "id": "first_mutation", "text": "Evolve your first mutation", "type": "mutations", "target": 1, "reward_dna": 3 },
+    { "id": "first_division", "text": "Divide into a second cell", "type": "cells", "target": 2, "reward_dna": 3 },
+    { "id": "specialise", "text": "Grow three different cell types", "type": "types", "target": 3, "reward_dna": 5 },
+    { "id": "explorer", "text": "Reach a second biome", "type": "biomes", "target": 2, "reward_dna": 6 },
+    { "id": "colony", "text": "Become a 6-cell organism", "type": "cells", "target": 6, "reward_dna": 8 },
+    { "id": "first_blood", "text": "Destroy 5 cells of other organisms", "type": "counter", "key": "cells_destroyed", "target": 5, "reward_dna": 8 },
+    { "id": "multicellular", "text": "Reach evolution stage 3", "type": "stage", "target": 3, "reward_dna": 12 },
+    { "id": "survivor", "text": "Survive an infection (recover or shed it)", "type": "counter", "key": "infections", "target": 1, "reward_dna": 8 },
+    { "id": "parent", "text": "Bud an offspring to secure your lineage", "type": "counter", "key": "offspring", "target": 1, "reward_dna": 10 },
+    { "id": "wanderer", "text": "Visit all four biomes", "type": "biomes", "target": 4, "reward_dna": 14 },
+    { "id": "hunter", "text": "Defeat 5 organisms", "type": "counter", "key": "kills", "target": 5, "reward_dna": 14 },
+    { "id": "complex", "text": "Reach evolution stage 4", "type": "stage", "target": 4, "reward_dna": 20 },
+    { "id": "boss_slayer", "text": "Defeat a boss organism", "type": "counter", "key": "boss_kills", "target": 1, "reward_dna": 40 }
+  ],
+  "coop_stages": [
+    { "id": "forage", "text": "Team: eat 40 pieces of food", "type": "team_eat", "target": 40, "reward_dna": 6 },
+    { "id": "grow", "text": "Everyone grows to 3 cells", "type": "all_cells", "target": 3, "reward_dna": 8 },
+    { "id": "share", "text": "Give 20 energy or biomass to a teammate", "type": "transfer", "target": 20, "reward_dna": 8 },
+    { "id": "fuse", "text": "Fuse into a colony for 15 seconds", "type": "bond_time", "target": 15, "reward_dna": 10 },
+    { "id": "bosses", "text": "Defeat the boss organisms", "type": "boss", "target": 2, "reward_dna": 30 }
+  ],
+  "daily": {
+    "time_limit": 300,
+    "templates": [
+      { "id": "sprint", "name": "Sprint to Complexity", "desc": "Five minutes. Score as much as you can from a single cell.", "difficulty": "normal", "start_biome": "sunlit", "start_mutations": [] },
+      { "id": "abyss", "name": "Abyssal Start", "desc": "Begin in the Depths with a light of your own. Food is scarce.", "difficulty": "normal", "start_biome": "depths", "start_mutations": ["bioluminescence"] },
+      { "id": "furnace", "name": "Born in Fire", "desc": "Begin among the thermal vents as a heat-proof chemosynthesiser.", "difficulty": "normal", "start_biome": "vents", "start_mutations": ["thermophile", "chemosynthesis"] },
+      { "id": "hunted", "name": "Hunted", "desc": "Savage predators everywhere. You start with a sprint and nothing else.", "difficulty": "savage", "start_biome": "sunlit", "start_mutations": ["burst_acceleration"] },
+      { "id": "plague", "name": "Plague Season", "desc": "Begin in the sediments with pathogen sense. Use the viruses or avoid them.", "difficulty": "normal", "start_biome": "sediment", "start_mutations": ["infection_detection"] },
+      { "id": "pacifist", "name": "Green Thumb", "desc": "Calm waters and sunlight. How large can a producer grow in five minutes?", "difficulty": "calm", "start_biome": "sunlit", "start_mutations": ["photosynthesis"] },
+      { "id": "stalker", "name": "Silt Stalker", "desc": "Begin camouflaged with spikes in the murk. Ambush your way up.", "difficulty": "normal", "start_biome": "sediment", "start_mutations": ["camouflage", "spikes"] }
+    ]
+  }
+}

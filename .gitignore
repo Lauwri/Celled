@@ -1,0 +1,7 @@
+.godot/
+*.import
+/build/
+/export/
+*.tmp
+/.tmp/
+/shots/
