@@ -5,7 +5,7 @@ extends RefCounted
 ## last sent. The transport is reliable and ordered, so no acknowledgements are needed: a snapshot
 ## that is skipped (backpressure) is simply never encoded and the viewer baseline stays valid.
 
-const VERSION: int = 1
+const VERSION: int = 2
 const POS: float = 8.0          # position quantisation (1/8 px)
 const GLOBAL_EVENTS: Array = ["announce", "env_warn", "env_start", "env_end", "match_end", "eliminated", "collapse", "collapse_warn", "boss_spawn", "boss_down", "inherit", "respawn"]
 
@@ -191,9 +191,6 @@ static func encode(sim: Sim, v: Viewer, center: Vector2, radius: float, self_org
 			for a in o.cooldowns:
 				b.put_u8(_ability_ids.find(a))
 				b.put_float(float(o.cooldowns[a]))
-			b.put_u8(o.offers.size())
-			for m in o.offers:
-				b.put_u16(Genome.fnv16(m))
 			b.put_u8(o.immune_memory.size())
 			for vid in o.immune_memory:
 				b.put_u8(Content.virus_ids.find(vid))
@@ -469,11 +466,6 @@ class Mirror:
 					var rem: float = b.get_float()
 					if ai2 < Snapshot._ability_ids.size():
 						o.cooldowns[Snapshot._ability_ids[ai2]] = rem
-				o.offers = []
-				for _k in b.get_u8():
-					var oh: int = b.get_u16()
-					if Snapshot._mut_by_hash.has(oh):
-						o.offers.append(Snapshot._mut_by_hash[oh])
 				o.immune_memory = []
 				for _k in b.get_u8():
 					var vi: int = b.get_u8()

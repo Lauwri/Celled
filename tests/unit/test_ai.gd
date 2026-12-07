@@ -81,9 +81,7 @@ func test_ai_picks_mutations_and_divides_over_time() -> void:
 		if i % 15 == 0:
 			o.biomass = float(o.stats["biomass_cap"])
 			o.energy = float(o.stats["energy_cap"])
-			o.dna = maxf(o.dna, 30.0 if o.offers.is_empty() else o.dna)
-			if o.dna < Evolution.threshold(o) + 5.0:
-				o.dna = Evolution.threshold(o) + 25.0
+			o.dna = maxf(o.dna, Evolution.threshold(o) + 25.0)
 	gt(o.genome.mutations.size(), 0.0, "AI chose mutations (%s)" % str(o.genome.mutations))
 	gt(o.cells.size(), 2.0, "AI divided (%d cells)" % o.cells.size())
 	eq(sim.check_invariants(), [])
@@ -146,3 +144,104 @@ func test_fragments_stay_near_their_parent() -> void:
 		if x.id != o.id:
 			frag = x
 	eq(frag.brain.kin_of, o.id)
+
+
+## A player-owned body that swims straight away from a hunter starting `gap` away (edge to edge).
+## Returns {alive, hunted, gap} after `seconds`.
+func _flee_from(sid: String, maturity: float, cells: Array, gap: float, seconds: float) -> Dictionary:
+	var sim := Sim.new()
+	sim.setup("sandbox", 3, {"populate": false, "events": false, "size": 9000})
+	for k in sim.eco.targets.keys():
+		sim.eco.targets[k] = 0
+	sim.eco.virus_timer = 1.0e9
+	no_food(sim)
+	var me: Organism = make_org(sim, cells, [], Vector2(2000, 2000))
+	me.effects.erase("grace")
+	var w: Organism = sim.eco.make_species(sim, sid, Vector2(1500, 2000), maturity, false)
+	w.pos.x = 2000.0 - gap - w.radius - me.radius
+	w.update_world()
+	w.energy = float(w.stats["energy_cap"]) * 0.4
+	sim.viewers.clear()
+	sim.viewers.append(me.pos)
+	var hunted: float = 0.0
+	var last_hunt: float = 0.0
+	var t: float = 0.0
+	while t < seconds and me.alive and w.alive:
+		me.input_move = Vector2(1, 0)
+		me.energy = float(me.stats["energy_cap"])
+		sim.viewers[0] = me.pos
+		sim.step()
+		t += sim.dt
+		if w.brain.state == "hunt":
+			hunted += sim.dt
+			last_hunt = t
+	return {"alive": me.alive, "hunted": hunted, "last_hunt": last_hunt, "gap": me.pos.distance_to(w.pos) - me.radius - w.radius, "hp": me.hp_cache, "bored": w.brain.bored_of == me.id}
+
+
+func test_young_cells_can_outrun_every_common_hunter() -> void:
+	# the complaint this guards against: a new cell that turned and fled was run down and killed
+	var bodies: Array = [
+		[[0, 0, "core"]],
+		[[0, 0, "core"], [1, 0, "digestive"]],
+		[[0, 0, "core"], [1, 0, "digestive"], [-1, 0, "propulsion"]],
+	]
+	for sid in ["lancet", "gnasher", "voltray", "siltlurker", "glowmaw", "clingworm"]:
+		for maturity in [0.4, 1.0]:
+			for cells in bodies:
+				var r: Dictionary = _flee_from(sid, maturity, cells, 120.0, 30.0)
+				ok(r["alive"], "%d-cell body fleeing a %s (maturity %.1f) from 120 away survives" % [cells.size(), sid, maturity])
+				gt(float(r["hp"]), 0.6, "%d-cell body kept most of its health against %s (%.1f)" % [cells.size(), sid, maturity])
+				gt(float(r["gap"]), 300.0, "%d-cell body got clear of %s (%.1f), gap %.0f" % [cells.size(), sid, maturity, r["gap"]])
+
+
+func test_hunter_gives_up_a_chase_it_cannot_win() -> void:
+	# a lancet chasing a faster single cell stops within a few seconds and leaves it alone for a while
+	var r: Dictionary = _flee_from("lancet", 1.0, [[0, 0, "core"]], 120.0, 20.0)
+	ok(r["alive"])
+	gt(float(r["hunted"]), 0.2, "it did give chase (%.1f s)" % r["hunted"])
+	lt(float(r["last_hunt"]), 8.0, "and gave up early (last hunting at %.1f s)" % r["last_hunt"])
+	# patience grows with the size of the prize: an equal-sized target is worth a longer effort
+	var sim := empty_sim()
+	no_food(sim)
+	var pred: Organism = _wild(sim, "gnasher", Vector2(1000, 300), 1.0)
+	var small: Organism = make_org(sim, [[0, 0, "core"]], [], Vector2(1300, 300))
+	small.effects.erase("grace")
+	pred.energy = float(pred.stats["energy_cap"]) * 0.4
+	_watch(sim)
+	var gave_up_at: float = -1.0
+	for i in 600:
+		# the prey hovers just out of reach
+		small.pos = pred.pos + Vector2(pred.radius + small.radius + 90.0, 0.0)
+		small.update_world()
+		sim.step()
+		if pred.brain.bored_of == small.id and gave_up_at < 0.0:
+			gave_up_at = sim.time
+	gt(gave_up_at, 0.0, "the hunter lost interest in prey it could not reach")
+	lt(gave_up_at, 12.0, "within seconds (%.1f s)" % gave_up_at)
+	ne(pred.brain.state, "hunt", "it is doing something else now")
+	# it stays bored for a while, then may try again
+	var t0: float = sim.time
+	var again: float = -1.0
+	for i in 900:
+		small.pos = pred.pos + Vector2(pred.radius + small.radius + 90.0, 0.0)
+		small.update_world()
+		sim.step()
+		if pred.brain.state == "hunt" and again < 0.0:
+			again = sim.time - t0
+	gt(again, Content.b("chase_rest") * 0.5, "left alone for a good while (%.1f s)" % again)
+
+
+func test_hunter_keeps_chasing_prey_it_is_hitting() -> void:
+	var sim := empty_sim()
+	no_food(sim)
+	var pred: Organism = _wild(sim, "lancet", Vector2(1000, 300), 1.0)
+	var prey: Organism = _wild(sim, "driftgrazer", Vector2(1000 + 260, 300), 1.0)
+	prey.brain = null
+	pred.energy = float(pred.stats["energy_cap"]) * 0.4
+	_watch(sim)
+	for i in 180:
+		sim.step()
+		if not prey.alive:
+			break
+	ok(prey.hp_cache < 0.9 or not prey.alive, "a target that stays in reach keeps getting hit (hp %.2f)" % prey.hp_cache)
+	ne(pred.brain.bored_of, prey.id, "landing hits keeps the hunter interested")

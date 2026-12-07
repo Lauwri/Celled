@@ -79,11 +79,10 @@ func test_actions_are_validated_and_rejections_become_notice_events() -> void:
 		if e["k"] == "notice":
 			texts.append(e["text"])
 	ok(texts.has("Unknown mutation"), "unknown mutation rejected: %s" % str(texts))
-	# a real mutation id that is not on offer / not affordable
-	var real: String = Content.mutation_ids[0]
+	# a real trait whose parent on the DNA tree is not owned
+	var real: String = "flagella"
 	var org: Organism = _server_org(h, a)
-	if org.offers.has(real):
-		org.offers.erase(real)
+	org.dna = 500.0
 	a.session.evolve(real)
 	a.session.divide("core", Vector2i(0, 0), true)
 	a.session.edit("convert", Vector2i(9, 9), "core")
@@ -96,7 +95,8 @@ func test_actions_are_validated_and_rejections_become_notice_events() -> void:
 		if e["k"] == "notice":
 			texts.append(e["text"])
 	ok(texts.size() >= 5, "each invalid request produced a notice: %s" % str(texts))
-	ok(texts.has("Not offered"), "unaffordable / not offered mutation: %s" % str(texts))
+	ok(texts.has("Unlock Cilia first"), "a locked trait is refused with the reason: %s" % str(texts))
+	ok(not org.genome.mutations.has(real), "nothing was unlocked")
 	ok(texts.has("Unknown ability"), "unknown ability rejected")
 	ok(texts.has("No target"), "missing target rejected")
 	# someone else's organism can never be addressed: requests only ever apply to the caller's organism

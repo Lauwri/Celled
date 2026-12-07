@@ -169,7 +169,6 @@ func test_player_state_survives_with_resources() -> void:
 	o.counters["kills"] = 3.0
 	o.history.append({"t": 1.0, "k": "mutation", "id": "x"})
 	o.missing[Vector2i(2, 0)] = 1.5
-	o.offers = ["cilia", "jaws"]
 	o.cooldowns["burst"] = 2.0
 	var l: Sim = Sim.from_dict(JSON.parse_string(JSON.stringify(sim.to_dict())))
 	var p: Organism = l.orgs[o.id]
@@ -180,7 +179,13 @@ func test_player_state_survives_with_resources() -> void:
 	eq(int(p.counter("kills")), 3)
 	eq(p.history.size(), 1)
 	ok(p.missing.has(Vector2i(2, 0)))
-	eq(p.offers, ["cilia", "jaws"])
+	# what can be unlocked is derived from the restored state, not stored
+	p.dna = 40.0
+	o.dna = 40.0
+	Evolution.update_offers(p)
+	Evolution.update_offers(o)
+	eq(p.offers, o.offers)
+	ok(not p.offers.is_empty())
 	near(float(p.cooldowns["burst"]), 2.0, 0.001)
 	eq(p.genome.mutations, ["spikes", "flagella"])
 	near(p.pos.x, 777.0, 0.01)

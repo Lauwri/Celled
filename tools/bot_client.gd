@@ -158,8 +158,9 @@ func _think(dt: float) -> void:
 	_bond_t -= dt
 	if _evolve_t <= 0.0:
 		_evolve_t = 2.0
+		Evolution.update_offers(me)
 		for m in me.offers:
-			if me.dna >= Evolution.cost(me, m) and me.biomass >= float(Content.mutations[m]["biomass"]) and Evolution.eligible(me, m):
+			if me.dna >= Evolution.cost(me, m) and Evolution.eligible(me, m):
 				session.evolve(m)
 				_evolutions += 1
 				break

@@ -58,7 +58,7 @@ func _ready() -> void:
 		audio.start_music()
 		audio.set_intensity(0.0)
 	if not ambient and session.kind == "local" and Profile.lifetime("runs") < 1.0:
-		hud.hint("Drag on the %s side to swim" % ("right" if bool(Settings.value("left_handed")) else "left") if Platform.is_touch() else "Swim with %s %s %s %s" % [key_name("up"), key_name("left"), key_name("down"), key_name("right")], 9.0)
+		hud.hint(("Touch and hold where you want to swim" if String(Settings.value("touch_control")) == "follow" else "Drag on the %s side to swim" % ("right" if bool(Settings.value("left_handed")) else "left")) if Platform.is_touch() else "Swim with %s %s %s %s" % [key_name("up"), key_name("left"), key_name("down"), key_name("right")], 9.0)
 
 
 func _exit_tree() -> void:
@@ -359,9 +359,6 @@ func open_evolve() -> void:
 	var me: Organism = session.me()
 	if me == null:
 		return
-	if me.offers.is_empty():
-		hud.banner("Gather more DNA to evolve (%d / %d)" % [int(me.dna), int(ceil(Evolution.threshold(me)))], "neutral")
-		return
 	_open_ingame("evolve")
 
 
@@ -583,7 +580,7 @@ func _on_event(e: Dictionary) -> void:
 		"offer":
 			if mine and not quiet:
 				AudioSys.sfx("objective", 0.5, 1.3)
-				hud.banner("Mutation ready: tap Evolve", "good")
+				hud.banner("New trait ready: tap Evolve", "good")
 		"infect":
 			view.spark(p, Color(0.85, 0.55, 1.0), 6, 50.0, 2.0, 0.6)
 			if mine and not quiet:
@@ -758,12 +755,15 @@ func test_state() -> Dictionary:
 	var me: Organism = session.me()
 	st["alive"] = me != null
 	if me != null:
+		Evolution.update_offers(me)
 		st.merge({"cells": me.cells.size(), "energy": snappedf(me.energy, 0.1), "biomass": snappedf(me.biomass, 0.1), "dna": snappedf(me.dna, 0.1),
 			"stage": me.stage, "offers": me.offers.size(), "mutations": me.genome.mutations.size(), "x": snappedf(me.pos.x, 0.1), "y": snappedf(me.pos.y, 0.1),
 			"abilities": me.abilities.size(), "name": me.name})
 	var f: Organism = session.focus()
 	if f != null and me == null:
 		st["spectating"] = f.name
+	if hud != null:
+		st["hud"] = hud.test_buttons()
 	var stt: Dictionary = session.status()
 	st["connected"] = bool(stt.get("connected", true))
 	st["ping"] = int(stt.get("ping_ms", 0))
@@ -779,8 +779,13 @@ func test_command(cmd: String, arg: String) -> void:
 		"stop":
 			test_move = Vector2.INF
 		"evolve":
-			if me != null and not me.offers.is_empty():
-				session.evolve(String(me.offers[clampi(int(arg), 0, me.offers.size() - 1)]))
+			# "evolve:<trait id>" unlocks that trait; "evolve:<n>" the n-th trait that is ready
+			if me != null:
+				Evolution.update_offers(me)
+				if Content.mutations.has(arg):
+					session.evolve(arg)
+				elif not me.offers.is_empty():
+					session.evolve(String(me.offers[clampi(int(arg), 0, me.offers.size() - 1)]))
 		"grow":
 			quick_grow()
 		"ability":

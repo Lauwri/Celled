@@ -406,7 +406,7 @@ func _step_org(o: Organism, d: float, near: bool) -> void:
 		var sd: float = d * 2.0 if not near else dt * 6.0
 		_regen(o, sd)
 		Infection.step_org(self, o, sd)
-		if o.offers.is_empty() and o.dna >= Content.b("evo_base") and Evolution.update_offers(o, rng) and o.owner >= 0:
+		if Evolution.update_offers(o) and o.owner >= 0:
 			emit("offer", {"id": o.id})
 
 

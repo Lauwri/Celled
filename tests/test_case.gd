@@ -77,6 +77,7 @@ static func empty_sim(seed_v: int = 1, mode: String = "sandbox") -> Sim:
 	# nothing wild may appear on its own: no breeding targets, no ambient virus particles
 	for k in s.eco.targets.keys():
 		s.eco.targets[k] = 0
+	s.eco.ramp_full.clear()
 	s.eco.virus_timer = 1.0e9
 	return s
 

@@ -20,7 +20,7 @@ const MOD_LABELS: Dictionary = {
 	"bite": ["bite damage", "abs"], "poison": ["poison", "abs"], "thorns": ["thorns", "abs"],
 	"core_contact": ["core contact damage", "abs"], "chemo": ["chemical sense", "abs"], "absorb": ["absorption", "abs"],
 	"crush": ["crushing", "abs"], "lure": ["lure", "abs"], "dark_sense": ["dark vision", "abs"],
-	"light_sense": ["light sense", "abs"], "photo": ["light energy", "abs"], "offer_bonus": ["extra mutation offers", "abs"],
+	"light_sense": ["light sense", "abs"], "photo": ["light energy", "abs"], "evo_discount": ["cheaper traits", "pct"],
 	"share": ["resource sharing", "abs"], "stun_touch": ["stun on touch", "abs"],
 }
 

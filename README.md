@@ -3,7 +3,7 @@
 **Eat. Adapt. Evolve. Survive.**
 
 ORIGIN is a real-time evolution game. You start as a single cell in a living microscopic world, eat, grow a body
-out of specialised cells, pick mutations and try to outlast predators, viruses, environmental disasters and other
+out of specialised cells, unlock traits on a DNA tree and try to outlast predators, viruses, environmental disasters and other
 players. One code base (Godot 4.4, typed GDScript) runs as a web app (installable PWA), as a desktop game and as the
 authoritative multiplayer server.
 
@@ -38,7 +38,7 @@ left-handed layout in Settings.
 | Daily challenge | Same seed and rules for everybody on a given date |
 | Sandbox | Free experimenting with any genome, no progression |
 
-Content is data driven (`data/*.json`): 12 cell types, 50 mutations in 7 categories, 9 abilities, 4 virus families,
+Content is data driven (`data/*.json`): 12 cell types, 50 mutations in the 7 branches of the DNA tree, 9 abilities, 4 virus families,
 4 biomes, 10 environmental events, 18 AI species, 5 bosses, 46 achievements, 37 cosmetics.
 
 ## Running the tests

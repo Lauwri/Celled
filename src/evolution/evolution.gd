@@ -1,12 +1,12 @@
 class_name Evolution
 extends RefCounted
-## Mutation eligibility/offers, cell division and body editing. All validated: the server and offline game share it.
+## The DNA tree (which traits can be unlocked and what they cost), cell division and body editing. All validated: the server and offline game share it.
 
 
 static func owned_count(o: Organism) -> int:
 	var n: int = 0
 	for m in o.genome.mutations:
-		if Content.mutations[m]["rarity"] != "viral":
+		if String(Content.mutations.get(m, {}).get("rarity", "viral")) != "viral":
 			n += 1
 	return n
 
@@ -17,12 +17,95 @@ static func scale(o: Organism) -> float:
 	return 1.0 + Content.b("evo_growth") * n + Content.b("evo_growth2") * n * n
 
 
-static func threshold(o: Organism) -> float:
-	return Content.b("evo_base") * scale(o)
-
-
+## DNA price of a trait for this organism, right now. DNA is the only thing a trait costs.
 static func cost(o: Organism, mid: String) -> float:
-	return float(Content.mutations[mid]["dna"]) * scale(o)
+	return float(Content.mutations[mid]["dna"]) * scale(o) * (1.0 - clampf(float(o.stats.get("evo_discount", 0.0)), 0.0, 0.6))
+
+
+## Price of the cheapest trait the organism could unlock next (the next evolutionary milestone).
+static func threshold(o: Organism) -> float:
+	_refresh(o)
+	if o.evo_avail.is_empty():
+		return Content.b("evo_base") * scale(o)
+	return o.evo_next
+
+
+# ---- the DNA tree -------------------------------------------------------------------------
+# Every branch (category) is a tree: a trait names its parent in `requires`, roots name none.
+# Any trait whose parent is owned can be unlocked with DNA; nothing is random.
+
+static func parent_of(mid: String) -> String:
+	var req: Array = Content.mutations.get(mid, {}).get("requires", [])
+	return String(req[0]) if not req.is_empty() else ""
+
+
+static func children_of(mid: String) -> Array:
+	var out: Array = []
+	for other in Content.mutation_ids:
+		if parent_of(other) == mid and Content.mutations[other]["rarity"] != "viral":
+			out.append(other)
+	return out
+
+
+static func depth_of(mid: String) -> int:
+	var d: int = 0
+	var p: String = parent_of(mid)
+	while p != "" and d < 16:
+		d += 1
+		p = parent_of(p)
+	return d
+
+
+## Traits of one branch in tree order: each root followed by its descendants, depth first.
+static func branch(cat: String) -> Array:
+	var out: Array = []
+	for mid in Content.mutation_ids:
+		var m: Dictionary = Content.mutations[mid]
+		if m["cat"] == cat and m["rarity"] != "viral" and parent_of(mid) == "":
+			_walk(mid, out)
+	return out
+
+
+static func _walk(mid: String, out: Array) -> void:
+	out.append(mid)
+	for c in children_of(mid):
+		_walk(c, out)
+
+
+## Layout of a branch for drawing: [{id, parent, depth, col}], `col` in leaf-slot units (fractional
+## for a parent centred over its children) plus the number of leaf slots under "width".
+static func branch_layout(cat: String) -> Dictionary:
+	var nodes: Array = []
+	var next_col: Array = [0.0]
+	var max_depth: int = 0
+	for mid in Content.mutation_ids:
+		var m: Dictionary = Content.mutations[mid]
+		if m["cat"] == cat and m["rarity"] != "viral" and parent_of(mid) == "":
+			_place(mid, 0, nodes, next_col)
+	for n in nodes:
+		max_depth = maxi(max_depth, int(n["depth"]))
+	return {"nodes": nodes, "width": maxi(int(next_col[0]), 1), "depth": max_depth + 1}
+
+
+static func _place(mid: String, depth: int, nodes: Array, next_col: Array) -> float:
+	var kids: Array = children_of(mid)
+	var col: float = 0.0
+	var entry: Dictionary = {"id": mid, "parent": parent_of(mid), "depth": depth, "col": 0.0}
+	nodes.append(entry)
+	if kids.is_empty():
+		col = next_col[0]
+		next_col[0] = float(next_col[0]) + 1.0
+	else:
+		var first: float = 0.0
+		var last: float = 0.0
+		for i in kids.size():
+			var c: float = _place(String(kids[i]), depth + 1, nodes, next_col)
+			if i == 0:
+				first = c
+			last = c
+		col = (first + last) * 0.5
+	entry["col"] = col
+	return col
 
 
 static func eligible(o: Organism, mid: String) -> bool:
@@ -42,7 +125,7 @@ static func compatible(o: Organism, mid: String, prereqs: bool) -> bool:
 		if owned.has(ex):
 			return false
 	for om in owned:
-		if Content.mutations[om]["excludes"].has(mid):
+		if (Content.mutations.get(om, {}).get("excludes", []) as Array).has(mid):
 			return false
 	if not prereqs:
 		return true
@@ -60,7 +143,94 @@ static func compatible(o: Organism, mid: String, prereqs: bool) -> bool:
 	return o.cells.size() >= int(m["requires_cells"])
 
 
-## Behavioural signals (0..1) that bias which mutations are offered.
+## Why a trait cannot be unlocked right now, in words for the player. "" when it can (DNA aside).
+static func locked_reason(o: Organism, mid: String) -> String:
+	var m: Dictionary = Content.mutations.get(mid, {})
+	if m.is_empty():
+		return "Unknown trait"
+	var owned: Array = o.genome.mutations
+	if owned.has(mid):
+		return "Owned"
+	if m["rarity"] == "viral":
+		return "Only a virus can give this"
+	for ex in m["excludes"]:
+		if owned.has(ex):
+			return "Cannot be combined with %s" % String(Content.mutations[ex]["name"])
+	for om in owned:
+		if (Content.mutations.get(om, {}).get("excludes", []) as Array).has(mid):
+			return "Cannot be combined with %s" % String(Content.mutations[om]["name"])
+	for r in m["requires"]:
+		if not owned.has(r):
+			return "Unlock %s first" % String(Content.mutations[r]["name"])
+	if not m["requires_any"].is_empty():
+		var ok: bool = false
+		for r in m["requires_any"]:
+			if owned.has(r):
+				ok = true
+		if not ok:
+			return "Unlock %s first" % String(Content.mutations[m["requires_any"][0]]["name"])
+	if o.cells.size() < int(m["requires_cells"]):
+		return "Grow to %d cells first" % int(m["requires_cells"])
+	return ""
+
+
+## Node state for the tree screen: "owned", "ready" (can be unlocked now), "short" (reachable, not
+## enough DNA yet), "locked" (a parent or a size requirement is missing) or "blocked" (excluded).
+static func node_state(o: Organism, mid: String) -> String:
+	if o.genome.mutations.has(mid):
+		return "owned"
+	if eligible(o, mid):
+		return "ready" if o.dna >= cost(o, mid) else "short"
+	var m: Dictionary = Content.mutations[mid]
+	for ex in m["excludes"]:
+		if o.genome.mutations.has(ex):
+			return "blocked"
+	for om in o.genome.mutations:
+		if (Content.mutations.get(om, {}).get("excludes", []) as Array).has(mid):
+			return "blocked"
+	return "locked"
+
+
+static func _refresh(o: Organism) -> void:
+	if not o.evo_dirty:
+		return
+	o.evo_dirty = false
+	o.evo_avail = []
+	o.evo_next = INF
+	for mid in Content.mutation_ids:
+		if eligible(o, mid):
+			o.evo_avail.append(mid)
+			o.evo_next = minf(o.evo_next, cost(o, mid))
+	o.evo_dna = -1.0
+
+
+## Every trait the organism could unlock next, DNA aside, in content order.
+static func available(o: Organism) -> Array:
+	_refresh(o)
+	return o.evo_avail
+
+
+## Keeps `o.offers` equal to the traits that can be unlocked right now (reachable and affordable).
+## Returns true when the first one becomes affordable, which is when the player is told.
+static func update_offers(o: Organism, _rng: RandomNumberGenerator = null) -> bool:
+	_refresh(o)
+	if o.dna == o.evo_dna:
+		return false
+	o.evo_dna = o.dna
+	var had: bool = not o.offers.is_empty()
+	if o.dna < o.evo_next:
+		if had:
+			o.offers = []
+		return false
+	var out: Array = []
+	for mid in o.evo_avail:
+		if o.dna >= cost(o, mid):
+			out.append(mid)
+	o.offers = out
+	return not had and not out.is_empty()
+
+
+## Behavioural signals (0..1) that say which traits suit the way the organism has lived so far.
 static func signals(o: Organism) -> Dictionary:
 	var plant: float = o.counter("eaten_plant")
 	var meat: float = o.counter("eaten_meat")
@@ -84,76 +254,62 @@ static func signals(o: Organism) -> Dictionary:
 	}
 
 
-static func offer_weight(o: Organism, mid: String, sig: Dictionary) -> float:
+## How well a trait fits the organism's behaviour and surroundings (used for the "suggested" hint).
+static func fit(o: Organism, mid: String, sig: Dictionary) -> float:
 	var m: Dictionary = Content.mutations[mid]
-	var w: float = float(Content.balance["rarity_weight"].get(m["rarity"], 0.0))
-	w *= float(m["env"].get(o.biome, 1.0))
+	var w: float = float(m["env"].get(o.biome, 1.0))
 	var bonus: float = 0.0
 	for k in m["affinity"]:
 		bonus += float(m["affinity"][k]) * float(sig.get(k, 0.0))
 	return w * (1.0 + 2.0 * bonus)
 
 
-static func roll_offers(o: Organism, rng: RandomNumberGenerator) -> Array:
+## The reachable trait that best fits how the organism has been living. A hint, never a rule.
+static func suggested(o: Organism) -> String:
 	var sig: Dictionary = signals(o)
-	var pool: Array = []
-	var weights: Array = []
-	for mid in Content.mutation_ids:
-		if eligible(o, mid):
-			var w: float = offer_weight(o, mid, sig)
-			if w > 0.0:
-				pool.append(mid)
-				weights.append(w)
-	var want: int = int(Content.b("evo_offer_count", 3.0)) + int(o.stats.get("offer_bonus", 0.0))
-	var out: Array = []
-	var cats: Dictionary = {}
+	var best: String = ""
+	var bw: float = 1.05   # nothing is suggested until behaviour or habitat points somewhere
+	for mid in available(o):
+		var w: float = fit(o, mid, sig)
+		if w > bw:
+			bw = w
+			best = mid
+	return best
+
+
+## The next trait to unlock on the way to `mid`: `mid` itself when its parent is owned, otherwise the
+## nearest missing ancestor. "" when the trait is owned or its path is closed.
+static func step_toward(o: Organism, mid: String) -> String:
+	if not Content.mutations.has(mid) or o.genome.mutations.has(mid):
+		return ""
+	var cur: String = mid
 	var guard: int = 0
-	while out.size() < want and not pool.is_empty() and guard < 200:
+	while guard < 16:
 		guard += 1
-		var total: float = 0.0
-		for w in weights:
-			total += w
-		var pick: float = rng.randf() * total
-		var idx: int = 0
-		for i in weights.size():
-			pick -= weights[i]
-			if pick <= 0.0:
-				idx = i
-				break
-		var mid: String = pool[idx]
-		var cat: String = Content.mutations[mid]["cat"]
-		pool.remove_at(idx)
-		weights.remove_at(idx)
-		if int(cats.get(cat, 0)) >= 2 and pool.size() >= want - out.size():
-			continue
-		cats[cat] = int(cats.get(cat, 0)) + 1
-		out.append(mid)
-	return out
-
-
-## Generates a mutation offer when the organism reaches its next evolutionary milestone.
-static func update_offers(o: Organism, rng: RandomNumberGenerator) -> bool:
-	if not o.offers.is_empty() or o.dna < threshold(o):
-		return false
-	o.offers = roll_offers(o, rng)
-	return not o.offers.is_empty()
+		if eligible(o, cur):
+			return cur
+		var p: String = parent_of(cur)
+		if p == "" or o.genome.mutations.has(p):
+			return ""   # blocked by an exclusion or a size requirement, not by a missing parent
+		cur = p
+	return ""
 
 
 static func choose(o: Organism, mid: String) -> String:
-	if not o.offers.has(mid):
-		return "not offered"
+	var m: Dictionary = Content.mutations.get(mid, {})
+	if m.is_empty():
+		return "unknown trait"
+	if o.genome.mutations.has(mid):
+		return "already owned"
 	if not eligible(o, mid):
-		return "not eligible"
+		var why: String = locked_reason(o, mid)
+		return why if why != "" else "not available"
 	var c: float = cost(o, mid)
 	if o.dna < c:
 		return "not enough DNA"
-	var bc: float = float(Content.mutations[mid]["biomass"])
-	if o.biomass < bc:
-		return "not enough biomass"
 	o.dna -= c
-	o.biomass -= bc
-	o.offers = []
 	grant(o, mid)
+	update_offers(o)
 	return ""
 
 

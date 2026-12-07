@@ -8,20 +8,20 @@ something could not be checked here, it says so.
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Godot unit, integration, multiplayer, simulation | `godot --headless -- --tests` | 356 tests. Last full run: 355 passed, 1 failed (an account rate-limit test that depended on worker-thread timing; fixed and then passed 3 of 3 targeted runs). No `SCRIPT ERROR` lines. The run before it: 355 of 355 |
+| Godot unit, integration, multiplayer, simulation | `godot --headless -- --tests` | 368 tests, 368 passed (full run after the DNA tree and predator changes, 311 s). No `SCRIPT ERROR` lines |
 | Same suite, one test with a real renderer | `xvfb-run godot --rendering-driver opengl3 -- --tests --filter=test_results_replay` | passed; report image 1080x1350 PNG decoded |
-| Real server + 4 native bot processes over WebSocket | `scripts/test_multiplayer.sh` | PASS, 23 checks (deathmatch and co-op matches, health endpoint, production refusal), run after the balance changes |
-| Browser (Playwright, headless Chromium, real web export) | `node tests/browser/run.js` | 43 of 43 passed (full run, about 18 min). After the last small code change the build was re-exported and the game and multiplayer groups re-run: passed |
+| Real server + 4 native bot processes over WebSocket | `scripts/test_multiplayer.sh` | PASS, 23 checks (deathmatch and co-op matches, health endpoint, production refusal), run after the DNA tree change; the bots unlocked traits over the network |
+| Browser (Playwright, headless Chromium, real web export) | `node tests/browser/run.js` | 47 tests. Last full run was before the DNA tree: 43 of 43 (about 18 min). On the export with the DNA tree only these groups were run, all passing: `tree:` 1 of 1 (new), `touch:` 3 of 3, `game:` 5 of 5, `multiplayer:` 2 of 2. The other 36 tests were not run again on this export |
 | Headless balance simulations | `godot --headless -- --simulate ...` | 6 deathmatch seeds, solo and co-op 600 s: no invariant problems |
 
 The 20-client load figures below were measured before the final balance changes (spawn protection, predator
-ramp). The full Godot suite was not run again after the fix to the one flaky test; only that test file was.
+ramp, chase fatigue) and before the DNA tree.
 
 ## Acceptance scenarios from the specification
 
 | # | Scenario | State | Evidence |
 | --- | --- | --- | --- |
-| 1 | Primitive evolution | Tested | unit tests for feeding, DNA, mutation offers, division; `test_deathmatch_bots_evolve_from_a_single_cell`; played by script in screenshots |
+| 1 | Primitive evolution | Tested | unit tests for feeding, DNA, the DNA tree, division; `test_deathmatch_bots_evolve_from_a_single_cell`; played by script in screenshots |
 | 2 | Multicellular combat | Tested (rules), not played by a human | `test_damage`, `test_detached_cells`, `test_abilities`, regrowth tests |
 | 3 | Infection | Tested | `test_viruses` (15 tests: incubation, spread, dormant, mutagenic, vector, immunity, shedding) |
 | 4 | Solo persistence | Tested, including the browser | `test_save_load`, `test_app::test_solo_start_save_resume_finish`, browser test "save survives a reload" |
@@ -39,7 +39,8 @@ ramp). The full Godot suite was not run again after the fix to the one flaky tes
 * Simulation: organisms as cell graphs on a hex lattice with soft-body offsets, per-cell health, destruction,
   fragment viability, biomass release; biomass, energy, DNA, metabolic demand and starvation; 4 stages.
 * 12 cell types, 50 mutations (7 categories, prerequisites, incompatibilities, rarity, costs), 9 abilities,
-  offers of three mutations weighted by genome, diet, biome and behaviour.
+  a DNA tree: seven branches, every trait has one parent, any trait whose parent is owned can be unlocked with
+  DNA (no random offers, no biomass cost); a "suits how you play" hint from diet, biome and behaviour.
 * 4 virus families with incubation, spread, symptoms, immunity, recovery, shedding.
 * 4 biomes with temperature, light, oxygen, nutrients, currents; nutrient cycling with population control;
   10 environmental events.
@@ -164,6 +165,21 @@ web and mobile.
 * Stage 4 is rarely reached inside one deathmatch (1 of 6 simulated winners). It is reachable in solo and co-op
   (11 stage-4 organisms after 10 simulated minutes of solo).
 
+* Young cells can get away (second phone session). Measured before: a new single cell swimming straight away
+  from a lancet starting 120 units off was dead in 6 to 7 seconds; the lancet swam 134 to 144 against the
+  cell's 104 and never gave up. Now:
+  * unarmed bodies of fewer than 6 cells are nimble (+45% speed for a single cell, fading to nothing at 6);
+  * a hunter that lands no hit gives up after 3 to 7 seconds (longer for prey nearer its own size), ignores
+    that prey for 9 seconds and hunts nothing for 5;
+  * flagella give +22% thrust instead of +30%;
+  * solo and co-op open with 35% of the hunters, all present after 3 minutes.
+  `test_young_cells_can_outrun_every_common_hunter` runs 1, 2 and 3-cell bodies against six hunter species at
+  two ages: all 36 chases end with the body alive, above 60% health and clear of the hunter. A 5-cell body with
+  no propulsion is still caught by an adult lancet; that is intended.
+* The first version of chase fatigue made hunters switch targets instead of resting, and bot-only deathmatches
+  got shorter (seed 1: 316 s to 212 s, seed 2: 466 s to 331 s). The 5 second rest brought them back
+  (299 s, 425 s; seed 3: 402 s).
+
 ## Feedback from the first real phone session (2026-12-07, iPhone, Brave)
 
 * Panels could not be scrolled by touch: fixed with `SwipeScroll` (tests: `tests/integration/test_touch.gd`,
@@ -171,6 +187,17 @@ web and mobile.
 * Movement felt sluggish and the joystick was disliked: steering now follows the finger; acceleration 4 to 6.5,
   turn rate 5 to 6, base thrust 96 to 104. A stronger first attempt (7 / 8) made early predators deadlier in
   simulation and was backed off.
+
+## Feedback from the second phone session (2026-12-07)
+
+* "It is hard to escape the predatory cells on low levels": see the balance notes above.
+* "DNA system is random and too complicated. Create a DNA tree": the random three-card offers are gone.
+  `Evolution` now treats `requires` as the parent on a tree (validated: one parent, same branch, no cycles),
+  the Evolve screen draws the branch as a tree and the HUD button opens it at any time. DNA is the only cost.
+  Bots walk their wish lists through the parents (`Evolution.step_toward`). The snapshot no longer carries
+  offers (codec version 2, so replays recorded before this change are refused as incompatible).
+  Tests: `tests/unit/test_mutations.gd`, `tests/integration/test_bio_screens.gd` (tree screen),
+  browser test `tree:` with real touch events on an emulated Pixel 7. Not yet confirmed on the phone.
 
 ## Known issues
 

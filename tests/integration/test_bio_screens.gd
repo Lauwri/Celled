@@ -91,81 +91,130 @@ func _start_solo() -> Organism:
 	return app.game.session.me()
 
 
-func _give_offers(o: Organism) -> void:
-	o.dna = 500.0
-	o.biomass = 200.0
-	o.offers = []
-	for _i in 12:
-		app.game.session.update(0.1)
-		if not o.offers.is_empty():
-			break
+func _tree(s: Screen) -> Dictionary:
+	return s.call("test_info")
 
 
-# ---------------------------------------------------------------- evolve
+# ---------------------------------------------------------------- DNA tree
 
-func test_evolve_choose_spends_dna_and_closes() -> void:
+func test_tree_shows_a_branch_and_unlocking_spends_dna() -> void:
 	var o: Organism = await _start_solo()
-	_give_offers(o)
-	ok(not o.offers.is_empty(), "offers rolled")
-	var offers: Array = o.offers.duplicate()
+	o.dna = 60.0
 	var s: Screen = app.open("evolve")
 	await _frames(3)
-	eq(s.get("_cards").size(), offers.size(), "one card per offer")
+	s.call("_show_branch", "movement", "")
+	await _frames(2)
+	var info: Dictionary = _tree(s)
+	eq(info["branch"], "movement")
+	eq(info["states"].size(), Evolution.branch("movement").size(), "one button per trait of the branch")
+	eq(info["states"]["cilia"], "ready", "the root can be unlocked")
+	eq(info["states"]["flagella"], "locked", "its children wait for it")
+	eq(info["selected"], "cilia", "the first unlockable trait is preselected")
+	eq(info["button_text"], "Evolve for 10 DNA")
+	# every button is on screen and none overlap
+	var vis: Vector2 = app.get_viewport().get_visible_rect().size
+	var rects: Array = []
+	for mid in info["rects"]:
+		var r := Rect2(info["rects"][mid][0], info["rects"][mid][1], info["rects"][mid][2], info["rects"][mid][3])
+		ok(r.position.x >= 0.0 and r.end.x <= vis.x + 0.5, "%s is inside the screen horizontally" % mid)
+		gt(r.size.x, 90.0, "%s is wide enough to tap" % mid)
+		for other in rects:
+			ok(not r.intersects(other), "%s overlaps another trait" % mid)
+		rects.append(r)
 	var before: float = o.dna
-	var pick: String = String(offers[0])
-	var cost: float = Evolution.cost(o, pick)
-	s.call("_choose", pick)
+	var cost: float = Evolution.cost(o, "cilia")
+	s.call("_choose", "cilia")
 	await _frames(2)
-	ok(o.genome.mutations.has(pick), "mutation added")
+	ok(o.genome.mutations.has("cilia"), "trait added")
 	near(o.dna, before - cost, 0.01, "DNA spent")
-	ne(_top_id(), "evolve", "evolve closed after choosing")
+	eq(_top_id(), "evolve", "the tree stays open for the next choice")
+	await _secs(0.4)
+	info = _tree(s)
+	eq(info["states"]["cilia"], "owned")
+	ok(info["states"]["flagella"] in ["ready", "short"], "children opened: %s" % info["states"]["flagella"])
+	ok(Evolution.parent_of(info["selected"]) == "cilia", "selection moved on to a child (%s)" % info["selected"])
+	# a second purchase straight away
+	o.dna = 200.0
+	s.call("_select", "burst_acceleration")
+	s.call("_choose", "burst_acceleration")
+	await _frames(2)
+	ok(o.genome.mutations.has("burst_acceleration"))
+	ok(o.abilities.has("burst"), "the sprint is equipped")
 
 
-func test_evolve_unaffordable_stays_open_with_reason() -> void:
+func test_tree_explains_locked_and_unaffordable_traits() -> void:
 	var o: Organism = await _start_solo()
-	_give_offers(o)
-	var pick: String = String(o.offers[0])
-	o.dna = 0.0
+	o.dna = 3.0
 	var s: Screen = app.open("evolve")
+	await _frames(3)
+	s.call("_show_branch", "offensive", "")
 	await _frames(2)
-	s.call("_choose", pick)
+	eq(_tree(s)["states"]["spikes"], "short")
+	eq(_tree(s)["button_text"], "Needs 8 more DNA")
+	s.call("_choose", "spikes")
 	await _frames(2)
-	ok(app.top_screen() == s, "still open")
-	ok(not o.genome.mutations.has(pick), "nothing evolved")
+	eq(_top_id(), "evolve", "still open")
+	ok(not o.genome.mutations.has("spikes"), "nothing evolved")
 	ok(_toasts_have("DNA"), "reason shown: %s" % str(app.toast_log))
-	var btn: Button = s.get("_cards")[pick]["btn"]
-	eq(btn.text, "Cannot afford", "card shows the cannot-afford state")
-
-
-func test_evolve_keyboard_and_auto_close() -> void:
-	var o: Organism = await _start_solo()
-	_give_offers(o)
-	var pick: String = String(o.offers[1] if o.offers.size() > 1 else o.offers[0])
-	var idx: int = o.offers.find(pick)
-	var s: Screen = app.open("evolve")
+	s.call("_select", "jaws")
+	await _frames(1)
+	eq(_tree(s)["button_text"], "Unlock Spikes first")
+	s.call("_choose", "jaws")
 	await _frames(2)
+	ok(_toasts_have("Unlock Spikes first"), "locked reason shown: %s" % str(app.toast_log))
+	ok(not o.genome.mutations.has("jaws"))
+	# an exclusive fork closes the other side
+	o.dna = 500.0
+	Evolution.grant(o, "reinforced_membrane")
+	Evolution.grant(o, "chitin_armor")
+	s.call("_show_branch", "defensive", "elastic_membrane")
+	await _secs(0.4)
+	eq(_tree(s)["states"]["elastic_membrane"], "blocked")
+	eq(_tree(s)["states"]["chitin_armor"], "owned")
+
+
+func test_tree_tabs_keyboard_and_closing() -> void:
+	var o: Organism = await _start_solo()
+	o.dna = 100.0
+	var s: Screen = app.open("evolve")
+	await _frames(3)
+	eq(_tree(s)["tabs"].size(), 7, "seven branches")
+	# number keys switch branches
 	var ev := InputEventKey.new()
-	ev.keycode = KEY_1 + idx
+	ev.keycode = KEY_3
 	ev.pressed = true
 	s._unhandled_input(ev)
 	await _frames(2)
-	ok(o.genome.mutations.has(pick), "number key chooses")
-	_give_offers(o)
-	var s2: Screen = app.open("evolve")
+	eq(_tree(s)["branch"], "offensive")
+	eq(_tree(s)["selected"], "spikes")
+	# enter unlocks the selected trait
+	var enter := InputEventKey.new()
+	enter.keycode = KEY_ENTER
+	enter.pressed = true
+	s._unhandled_input(enter)
 	await _frames(2)
-	o.offers = []
-	o.dna = 0.0
-	await _secs(0.6)
-	ne(_top_id(), "evolve", "closes when offers vanish")
-	_give_offers(o)
-	var s3: Screen = app.open("evolve")
-	await _frames(2)
+	ok(o.genome.mutations.has("spikes"), "enter evolves the selected trait")
+	# the tree reopens on the branch that was used last
 	var esc := InputEventKey.new()
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true
-	s3._unhandled_input(esc)
+	s._unhandled_input(esc)
 	await _frames(1)
 	ne(_top_id(), "evolve", "escape closes")
+	o.dna = 0.0
+	var s2: Screen = app.open("evolve")
+	await _frames(3)
+	eq(_tree(s2)["branch"], "offensive", "remembers the branch")
+	# the HUD button opens the tree even when nothing can be afforded
+	app.pop_screen()
+	await _frames(1)
+	app.game.open_evolve()
+	await _frames(2)
+	eq(_top_id(), "evolve", "the tree can always be opened to plan ahead")
+	# it closes by itself when the organism is gone
+	app.game.session.sim.kill(o)
+	await _secs(0.6)
+	ne(_top_id(), "evolve", "closes when the organism dies")
 
 
 # ---------------------------------------------------------------- editor

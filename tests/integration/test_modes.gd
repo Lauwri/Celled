@@ -13,6 +13,7 @@ func _solo(opts: Dictionary = {}, seed_v: int = 4) -> Array:
 	sim.setup("solo", seed_v, {"populate": false, "events": false, "size": 2400})
 	for k in sim.eco.targets.keys():
 		sim.eco.targets[k] = 0
+	sim.eco.ramp_full.clear()
 	sim.eco.virus_timer = 1.0e9
 	var gm: GameMode = GameMode.create("solo", sim, opts)
 	var p: Organism = gm.add_player(0, "Tester")
@@ -273,6 +274,7 @@ func _coop(n: int = 2, opts: Dictionary = {}) -> Array:
 	sim.setup("coop", 6, {"populate": false, "events": false})
 	for k in sim.eco.targets.keys():
 		sim.eco.targets[k] = 0
+	sim.eco.ramp_full.clear()
 	sim.eco.virus_timer = 1.0e9
 	var gm: GameMode = GameMode.create("coop", sim, opts)
 	var orgs: Array = []
@@ -384,3 +386,65 @@ func test_coop_fallen_player_respawns_and_total_loss_is_defeat() -> void:
 	_tick(sim, gm, 30 * 14)
 	# nobody left to respawn them: the colony has perished
 	ok(gm.finished or gm.players[0]["alive"], "either the run ended or a respawn rescued it")
+
+
+func _hunters(sim: Sim) -> Array:
+	var out: Array = []
+	for sid in Content.species_ids:
+		var tags: Array = Content.species[sid]["tags"]
+		if tags.has("predator") or tags.has("parasite"):
+			out.append(sid)
+	return out
+
+
+func test_solo_opens_calm_and_hunters_arrive_over_the_first_minutes() -> void:
+	var sim := Sim.new()
+	sim.setup("solo", 4, {"events": false})
+	var gm: GameMode = GameMode.create("solo", sim, {})
+	gm.add_player(0, "Tester")
+	var hunters: Array = _hunters(sim)
+	var full: int = 0
+	var start: int = 0
+	for sid in hunters:
+		ok(sim.eco.ramp_full.has(sid), "%s is part of the opening ramp" % sid)
+		full += int(sim.eco.ramp_full[sid])
+		start += int(sim.eco.targets[sid])
+	gt(full, 10.0, "a full world has a real hunter population (%d)" % full)
+	lt(float(start), float(full) * 0.5, "the world opens with well under half of them (%d of %d)" % [start, full])
+	gt(float(start), 0.0, "but not with none")
+	# grazers are there from the start
+	for sid in Content.species_ids:
+		if not hunters.has(sid):
+			ok(not sim.eco.ramp_full.has(sid), "%s is not held back" % sid)
+	# living hunters at the start match the calm target
+	var alive0: int = 0
+	for o in sim.list:
+		if hunters.has(o.species):
+			alive0 += 1
+	lt(float(alive0), float(full) * 0.55, "few hunters are alive when the run begins (%d)" % alive0)
+	# by the end of the calm the targets are back to full strength
+	sim.time = Content.b("opening_calm_time") * 0.5
+	sim.eco.pop_timer = 0.0
+	sim.eco.step(sim.dt)
+	var mid: int = 0
+	for sid in hunters:
+		mid += int(sim.eco.targets[sid])
+	gt(float(mid), float(start), "more hunters half way through the calm (%d > %d)" % [mid, start])
+	lt(float(mid), float(full), "but not all of them yet")
+	sim.time = Content.b("opening_calm_time") + 1.0
+	sim.eco.pop_timer = 0.0
+	sim.eco.step(sim.dt)
+	var late: int = 0
+	for sid in hunters:
+		late += int(sim.eco.targets[sid])
+	eq(late, full, "all hunters are due once the calm is over")
+	# the slow threat ramp of a long run still raises the ceiling afterwards
+	gm.set("threat", 1.5)
+	for sid in hunters:
+		gm.call("_apply_threat", sid, Content.species[sid])
+	sim.eco.pop_timer = 0.0
+	sim.eco.step(sim.dt)
+	var ramped: int = 0
+	for sid in hunters:
+		ramped += int(sim.eco.targets[sid])
+	gt(float(ramped), float(full) * 1.3, "threat 1.5 means about half again as many hunters (%d vs %d)" % [ramped, full])

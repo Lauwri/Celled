@@ -98,6 +98,17 @@ func _add(id: String, c: Vector2, r: float, on: bool = true, rect: Rect2 = Rect2
 	_buttons.append({"id": id, "c": c, "r": r, "rect": rect, "on": on})
 
 
+## Centres of the buttons currently shown, by id, for automated tests.
+func test_buttons() -> Dictionary:
+	var out: Dictionary = {}
+	for b in _buttons:
+		if bool(b["on"]):
+			var r: Rect2 = b["rect"]
+			var c: Vector2 = r.get_center() if r.size.x > 0.0 else b["c"]
+			out[String(b["id"])] = [c.x, c.y]
+	return out
+
+
 func _layout() -> void:
 	_buttons.clear()
 	_ins = UI.safe_insets(get_viewport())
@@ -134,9 +145,10 @@ func _layout() -> void:
 	_add("grow", Vector2.ZERO, 0.0, true, Rect2(px, py, pw, 62.0))
 	_add("editor", Vector2(px + (-44.0 if not left_handed else pw + 44.0), py + 31.0), 31.0)
 	py -= 74.0
-	if not me.offers.is_empty():
-		_add("evolve", Vector2.ZERO, 0.0, true, Rect2(px, py, pw, 62.0))
-		py -= 74.0
+	# the DNA tree is always one tap away; the button pulses when a trait can be unlocked
+	Evolution.update_offers(me)
+	_add("evolve", Vector2.ZERO, 0.0, true, Rect2(px, py, pw, 62.0))
+	py -= 74.0
 	_ctx = game.context_actions()
 	for act in _ctx:
 		_add("ctx:" + String(act[0]), Vector2.ZERO, 0.0, true, Rect2(px, py, pw, 62.0))
@@ -525,7 +537,10 @@ func _draw() -> void:
 			_pill_btn(b["rect"], "blob", "Grow", err == "", err if err != "" else "%d biomass" % int(ceil(game.grow_cost())), game.key_name("divide"))
 		elif id == "evolve":
 			var hot: bool = fmod(_pulse, 1.0) < 0.5
-			_pill_btn(b["rect"], "helix", "Evolve", true, "%d choices" % me.offers.size(), game.key_name("evolve"), hot)
+			if me.offers.is_empty():
+				_pill_btn(b["rect"], "helix", "DNA tree", true, "%d / %d DNA" % [int(me.dna), int(ceil(Evolution.threshold(me)))], game.key_name("evolve"))
+			else:
+				_pill_btn(b["rect"], "helix", "Evolve", true, "%d ready" % me.offers.size(), game.key_name("evolve"), hot)
 		elif id.begins_with("ctx:"):
 			var lbl: String = ""
 			for act in _ctx:

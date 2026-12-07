@@ -1,7 +1,7 @@
 extends Node
 ## Scripted screenshots for visual checks. Needs a display (e.g. xvfb-run):
 ##   godot --path . -- --shots="solo:4242,wait:3,snap:solo,open:settings,wait:0.5,snap:settings" [--size=720x1280] [--out=build/shots]
-## Steps: wait:<seconds>, snap:<name>, size:<W>x<H>, tap:<x>,<y>, key:<KEYNAME>, anything else is an
+## Steps: wait:<seconds>, snap:<name>, size:<W>x<H>, tap:<x>,<y>, key:<KEYNAME>, dna:<amount>, grant:<trait>, anything else is an
 ## App test command (see App.test_command: solo, practice, daily, sandbox, open:<screen>, back, menu...).
 
 var app: Node
@@ -47,6 +47,13 @@ func _ready() -> void:
 					ev.global_position = ev.position
 					Input.parse_input_event(ev)
 					await get_tree().process_frame
+			"dna":
+				# screenshots only: hand the local player DNA so the tree can be shown in every state
+				if app.game != null and app.game.session.me() != null:
+					app.game.session.me().dna = float(arg)
+			"grant":
+				if app.game != null and app.game.session.me() != null:
+					Evolution.grant(app.game.session.me(), arg)
 			"key":
 				for pressed in [true, false]:
 					var kev := InputEventKey.new()

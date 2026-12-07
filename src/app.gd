@@ -536,6 +536,8 @@ func test_state() -> Dictionary:
 				break
 	var vs: Vector2 = get_viewport().get_visible_rect().size
 	st["view"] = [vs.x, vs.y]
+	if top_screen() != null and top_screen().has_method("test_info"):
+		st["tree"] = top_screen().call("test_info")
 	if net != null:
 		st["net"] = String(net.get("state"))
 		var lobby: Variant = net.get("lobby")

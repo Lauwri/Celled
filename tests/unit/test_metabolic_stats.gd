@@ -41,7 +41,7 @@ func test_stacking_is_additive_not_exponential() -> void:
 	near(float(o.stats["turn_scale"]), float(base["turn_scale"]) + 0.45, 0.0001)
 	near(float(o.stats["accel_scale"]), float(base["accel_scale"]) + 0.35, 0.0001)
 	Evolution.grant(o, "flagella")
-	near(float(o.stats["thrust_scale"]), float(base["thrust_scale"]) + 0.3, 0.0001)
+	near(float(o.stats["thrust_scale"]), float(base["thrust_scale"]) + 0.22, 0.0001)
 	near(float(o.stats["turn_scale"]), float(base["turn_scale"]) + 0.45 - 0.1, 0.0001, "mods sum, never multiply")
 	var before: float = o.stats["speed"]
 	Evolution.grant(o, "flagella")
@@ -140,3 +140,36 @@ func test_stage_progression_uses_cells_types_mutations() -> void:
 	for h in [Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
 		o.add_cell(h, "structural")
 	eq(o.stage, 2, "six cells of one type is still stage 2")
+
+
+func test_small_unarmed_bodies_are_nimble() -> void:
+	var sim := empty_sim()
+	var bonus: float = Content.b("nimble_bonus")
+	var limit: int = int(Content.b("nimble_cells"))
+	gt(bonus, 0.0)
+	var hs: Array[Vector2i] = []
+	for r in range(1, 4):
+		hs.append_array(Hex.ring(r))
+	var prev_mul: float = 99.0
+	for n in range(1, limit + 2):
+		var cells: Array = [[0, 0, "core"]]
+		for i in n - 1:
+			cells.append([hs[i].x, hs[i].y, "structural"])
+		var o: Organism = make_org(sim, cells)
+		var st: Dictionary = o.stats
+		var eff_mass: float = 1.0 + maxf(float(st["mass"]) - 1.0, 0.0)
+		var plain: float = float(st["thrust"]) * float(st["thrust_scale"]) / pow(eff_mass, Content.b("mass_speed_exp")) * float(st["speed_scale"])
+		var mul: float = float(st["speed"]) / plain
+		if n < limit:
+			near(mul, 1.0 + bonus * float(limit - n) / float(limit - 1), 0.0001, "%d cells" % n)
+			lt(mul, prev_mul, "the bonus fades as the body grows")
+		else:
+			near(mul, 1.0, 0.0001, "no bonus from %d cells on" % limit)
+		prev_mul = mul
+		sim.kill(o)
+	# a single cell gets the full bonus; a weapon gives it up
+	var lone: Organism = make_org(sim, [[0, 0, "core"]])
+	near(float(lone.stats["speed"]), float(Content.balance["base_stats"]["thrust"]) * (1.0 + bonus), 0.01)
+	var armed: Organism = make_org(sim, [[0, 0, "core"], [1, 0, "offensive"]], ["spikes"])
+	var unarmed: Organism = make_org(sim, [[0, 0, "core"], [1, 0, "structural"]])
+	lt(float(armed.stats["speed"]) * pow(float(armed.stats["mass"]), Content.b("mass_speed_exp")), float(unarmed.stats["speed"]) * pow(float(unarmed.stats["mass"]), Content.b("mass_speed_exp")), "an armed body is not nimble")

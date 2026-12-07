@@ -41,7 +41,9 @@ func test_mirror_reproduces_visible_world() -> void:
 	eq(mm.cells.size(), me2.cells.size(), "cell count")
 	near(mm.energy, me2.energy, 0.01, "energy")
 	near(mm.dna, me2.dna, 0.01, "dna")
-	eq(mm.offers, me2.offers, "offers")
+	Evolution.update_offers(mm)
+	Evolution.update_offers(me2)
+	eq(mm.offers, me2.offers, "the mirror derives the same unlockable traits")
 	eq(mm.genome.mutations, me2.genome.mutations, "mutations")
 	near(float(mm.stats["speed"]), float(me2.stats["speed"]), 0.001, "derived stats match")
 	# every organism in range exists in the mirror with the same structure

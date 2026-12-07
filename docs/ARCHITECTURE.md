@@ -27,7 +27,7 @@ data/*.json            all balance and content (cells, mutations, viruses, biome
 src/core               Content (data access), Hex (lattice maths), Platform (OS / browser bridge)
 src/organisms          Cell, Organism (graph of cells on a hex lattice, derived stats)
 src/genetics           Genome (blueprint + mutations, validation, share codes)
-src/evolution          Evolution (costs, offers, division, editing rules)
+src/evolution          Evolution (the DNA tree: parents, costs, what can be unlocked; division, editing rules)
 src/combat, infections Combat, Infection
 src/ecosystem          WorldMap (biomes, currents), Ecosystem (food, populations, events, bosses)
 src/ai                 Brain (utility AI), BossBrain

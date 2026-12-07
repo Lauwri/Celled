@@ -199,14 +199,17 @@ func _mutation_entry(id: String) -> Control:
 	var rarity: String = String(m["rarity"])
 	var lines: Array = []
 	lines.append_array(Bio.mutation_effects(m))
-	lines.append("DNA %s   Biomass %s   Upkeep %s" % [Bio.num(float(m["dna"])), Bio.num(float(m["biomass"])), "none" if absf(float(m["upkeep"])) < 0.001 else Bio.signed(float(m["upkeep"]), 2)])
+	if rarity == "viral":
+		lines.append("Only a virus can write this into a genome")
+	else:
+		lines.append("Base cost %s DNA   Upkeep %s" % [Bio.num(float(m["dna"])), "none" if absf(float(m["upkeep"])) < 0.001 else Bio.signed(float(m["upkeep"]), 2)])
 	if String(m["ability"]) != "":
 		lines.append("Grants ability: " + Bio.ability_name(String(m["ability"])))
 	var unl: Array[String] = Bio.mutation_unlocks(id)
 	if not unl.is_empty():
 		lines.append("Unlocks cells: " + ", ".join(PackedStringArray(unl.map(func(c: String) -> String: return Bio.cell_name(c)))))
 	if not (m["requires"] as Array).is_empty():
-		lines.append("Requires: " + ", ".join(PackedStringArray((m["requires"] as Array).map(func(x: Variant) -> String: return Bio.mutation_name(String(x))))))
+		lines.append("On the DNA tree after: " + ", ".join(PackedStringArray((m["requires"] as Array).map(func(x: Variant) -> String: return Bio.mutation_name(String(x))))))
 	if not (m["requires_any"] as Array).is_empty():
 		lines.append("Requires one of: " + ", ".join(PackedStringArray((m["requires_any"] as Array).map(func(x: Variant) -> String: return Bio.mutation_name(String(x))))))
 	if not (m["excludes"] as Array).is_empty():
