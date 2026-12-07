@@ -379,12 +379,12 @@ func _build_account() -> void:
 
 
 func _auth(register: bool, name: String, password: String) -> void:
-	var n: String = Bio.clean_text(name, 24)
+	var n: String = Bio.clean_text(name, Protocol.NAME_MAX)
 	if n.length() < 3:
 		app.toast("The account name needs at least 3 characters.", "bad")
 		return
-	if password.length() < 6 or password.length() > 128:
-		app.toast("The password needs 6 to 128 characters.", "bad")
+	if password.length() < Protocol.PASSWORD_MIN or password.length() > Protocol.PASSWORD_MAX:
+		app.toast("The password needs %d to %d characters." % [Protocol.PASSWORD_MIN, Protocol.PASSWORD_MAX], "bad")
 		return
 	if String(_net.state) != "online":
 		app.toast("Connect first.", "bad")

@@ -202,6 +202,10 @@ func test_command(cmd: String, arg: String = "") -> void:
 			leave_match()
 		"disconnect":
 			disconnect_from()
+		"drop":
+			# simulates a lost connection: the socket closes but the client still wants to be online, so it reconnects
+			if _peer != null:
+				_peer.close(4000, "test drop")
 
 
 # ---------------------------------------------------------------- plumbing

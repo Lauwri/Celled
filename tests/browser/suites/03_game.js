@@ -31,11 +31,8 @@ test('game: save survives a reload (IndexedDB) and resume continues it', async (
 		await g.cmd('solo:777');
 		await g.waitState('s.in_game === true');
 		await g.cmd('save');
-		await g.page.waitForTimeout(600);
-		await g.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())));
-		// give Godot's IDBFS sync a moment, then reload the page
-		await g.page.waitForTimeout(1500);
-		const keys = await g.page.evaluate(() => new Promise((resolve) => {
+		// Godot flushes its in-memory user:// to IndexedDB asynchronously after a write; poll instead of guessing a delay
+		const listKeys = () => g.page.evaluate(() => new Promise((resolve) => {
 			const rq = indexedDB.open('/userfs');
 			rq.onsuccess = () => {
 				const db = rq.result;
@@ -46,7 +43,15 @@ test('game: save survives a reload (IndexedDB) and resume continues it', async (
 			};
 			rq.onerror = () => resolve([]);
 		}));
-		assert.ok(keys.some((k) => k.endsWith('slot1.json')), 'save file is in IndexedDB: ' + keys.slice(0, 6).join(', '));
+		let keys = [];
+		const t0 = Date.now();
+		while (Date.now() - t0 < 20000) {
+			keys = await listKeys();
+			if (keys.some((k) => k.endsWith('slot1.json'))) { break; }
+			await g.page.waitForTimeout(250);
+		}
+		note('save reached IndexedDB ' + (Date.now() - t0) + ' ms after the save command (software-rendered headless Chromium)');
+		assert.ok(keys.some((k) => k.endsWith('slot1.json')), 'save file is in IndexedDB: ' + keys.filter((k) => !k.includes('shader_cache')).join(', '));
 		await g.page.reload();
 		await g.waitReady();
 		await g.cmd('menu');

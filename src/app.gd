@@ -8,6 +8,8 @@ extends Node
 const SCREEN_DIR: String = "res://src/ui/screens/"
 const NET_CLIENT: String = "res://src/networking/net_client.gd"
 
+const NET_COMMANDS: Array = ["connect", "quick", "create", "private", "join", "ready", "start", "leave", "disconnect", "drop"]
+
 var opts: Dictionary = {}
 var audio: AudioSys
 var net: Node = null                 # NetClient (see src/networking/net_client.gd)
@@ -565,7 +567,8 @@ func test_command(c: String) -> void:
 		"visible":
 			_on_visibility(true)
 		_:
-			if game != null:
+			if parts[0] in NET_COMMANDS:
+				if net != null and net.has_method("test_command"):
+					net.call("test_command", parts[0], arg)
+			elif game != null:
 				game.test_command(parts[0], arg)
-			elif net != null and net.has_method("test_command"):
-				net.call("test_command", parts[0], arg)

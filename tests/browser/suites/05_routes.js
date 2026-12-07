@@ -15,7 +15,11 @@ const routes = [
 	['/', '', ''],
 ];
 
-// Screens other people are building may not exist yet: assertions are tolerant (loads, no crash, ready, route parsed).
+// The static test server has no game server behind /ws, so routes that open the online screen log one failed
+// WebSocket handshake in the browser console. That is the expected "server unreachable" path, not a page error.
+const noServer = (errs) => errs.filter((e) => !/WebSocket connection to 'ws:\/\/127\.0\.0\.1:\d+\/ws' failed/.test(e));
+const screens = { play: 'online', join: 'online', genome: 'genome_library', challenge: 'daily', replay: 'replays' };
+
 test('routes: every route path serves the same app and is parsed (no crash)', async () => {
 	for (const [p, kind, arg] of routes) {
 		const g = await h.openGame(env.browser, env.web.url, { path: p });
@@ -25,7 +29,8 @@ test('routes: every route path serves the same app and is parsed (no crash)', as
 			assert.deepEqual(info.route, { kind, arg }, 'route for ' + p);
 			const s = await g.state();
 			assert.ok(s.ready, p + ' is ready');
-			assert.empty(g.errors(), p);
+			assert.empty(noServer(g.errors()), p);
+			if (screens[kind]) { await g.waitState('s.screen === "' + screens[kind] + '"', { timeout: 15000 }); }
 			if (kind === 'solo') { await g.waitState('s.in_game === true && s.kind === "solo"'); }
 			assert.equal(await g.page.evaluate(() => document.title), 'ORIGIN');
 			assert.ok((await g.page.evaluate(() => document.getElementById('boot').classList.contains('done'))), p + ' boot overlay dismissed');
@@ -53,7 +58,7 @@ test('routes: query and hash forms (?join=, ?genome=, #/replay/..) are parsed an
 		try {
 			await g.cmd('platform:info');
 			assert.deepEqual((await g.platform('info')).route, want, p + '?' + q);
-			assert.empty(g.errors());
+			assert.empty(noServer(g.errors()));
 		} finally { await g.close(); }
 	}
 }, { timeout: 120000 });

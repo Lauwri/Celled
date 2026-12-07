@@ -283,7 +283,11 @@ func run_summary(slot: int) -> Dictionary:
 	var humans: int = 0
 	for s in players:
 		humans += 1
-	return {"mode": kind, "outcome": outcome if outcome != "" else ("victory" if rec["alive"] else "defeat"), "placement": int(rec["placement"]),
+	# a run the player ends themselves (mode not finished) is "quit", never a win
+	var result: String = outcome
+	if result == "":
+		result = "quit" if not finished else ("victory" if rec["alive"] else "defeat")
+	return {"mode": kind, "outcome": result, "placement": int(rec["placement"]),
 		"participants": humans, "score": int(rec["score"]), "time_alive": float(rec["time_alive"]), "max_cells": int(rec["max_cells"]),
 		"max_stage": int(rec["max_stage"]), "mutations": muts, "cell_types": types, "biomes": biomes, "counters": counters,
 		"species": species, "genome": genome_code, "discovered": [], "difficulty": sim.difficulty,
